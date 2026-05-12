@@ -1,6 +1,6 @@
 # Zaytak (زيتك)
 
-An on-demand car oil change and vehicle service mobile app for the Middle East (Saudi Arabia). Customers can book oil changes with nearby providers, track their appointments in real time, and manage their garage — all from their phone.
+An on-demand car oil change and vehicle service platform for Saudi Arabia. Two products: a customer-facing mobile app and a service provider web dashboard.
 
 ## Run & Operate
 
