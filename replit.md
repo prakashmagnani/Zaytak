@@ -1,36 +1,60 @@
-# [Project name]
+# Zaytak (زيتك)
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+An on-demand car oil change and vehicle service mobile app for the Middle East (Saudi Arabia). Customers can book oil changes with nearby providers, track their appointments in real time, and manage their garage — all from their phone.
 
 ## Run & Operate
 
 - `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- Expo mobile app runs via the `artifacts/mobile: expo` workflow (no manual start needed)
 
 ## Stack
 
 - pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
-- DB: PostgreSQL + Drizzle ORM
-- Validation: Zod (`zod/v4`), `drizzle-zod`
-- API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+- Mobile: Expo SDK 54 + Expo Router 6 (file-based routing)
+- State: React Context + AsyncStorage (no backend)
+- UI: Custom components with Feather icons + Inter fonts
+- Colors: Green #1A6B35 (primary), Amber #F59E0B (accent)
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+```
+artifacts/mobile/
+├── app/
+│   ├── auth/           # Phone entry + OTP screens
+│   ├── (tabs)/         # Home, Bookings, Garage, Profile
+│   ├── booking/        # 5-step booking flow + detail/tracking
+│   ├── vehicle/        # Add vehicle form
+│   └── rating/         # Post-service rating screen
+├── components/         # VehicleCard, ProviderCard, BookingCard, StatusBadge
+├── context/
+│   ├── AppContext.tsx       # Auth, vehicles, bookings (AsyncStorage)
+│   └── BookingFlowContext.tsx  # Multi-step booking state
+├── data/mockData.ts    # Oil brands, providers, add-ons, recommendations
+├── constants/colors.ts # Design tokens (light mode)
+└── hooks/useColors.ts  # Color scheme hook
+```
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- **All state in AsyncStorage** — no backend needed; all data persists locally on device.
+- **Booking flow uses a dedicated context** — BookingFlowContext holds the 5-step flow state (vehicle → oil → provider → add-ons → schedule) and resets after confirmation.
+- **Mock OTP: 123456** — authentication is mocked; any Saudi number + OTP 123456 logs you in.
+- **Simulation buttons** — booking status (Pending → Accepted → InProgress → Completed) can be advanced via "simulate" buttons on the booking detail screen for demo purposes.
+- **QR code is rendered natively** — no QR library used; the code is visually simulated with a CSS grid pattern and booking ID label.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- **OTP Auth** — phone number entry with Saudi +966 prefix + 6-digit OTP verification
+- **Garage** — add/remove vehicles (brand, model, year, plate, fuel type, car type)
+- **Booking Flow (5 steps)** — select vehicle → choose oil (with recommendation engine) → find providers → add-ons → schedule time slot
+- **Confirmation** — QR code display, booking ID, full summary
+- **Status Tracking** — timeline view (Pending → Accepted → In Progress → Completed) with simulation
+- **Oil Substitution** — providers can propose an alternative oil; user approves or declines
+- **Payment Selection** — Cash or Card, triggered when service starts
+- **Rating** — 5-star rating + optional text review after service completion
+- **Profile** — name, address, secondary phone, landmark; stats; logout
 
 ## User preferences
 
@@ -38,8 +62,11 @@ _Populate as you build — explicit user instructions worth remembering across s
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- OTP demo code is always `123456` (hardcoded in `app/auth/otp.tsx`)
+- `pnpm run dev` at workspace root doesn't work — use `restart_workflow` or the workflow panel
+- Booking status simulation is in `app/booking/[id].tsx` — "Simulate: Provider Accepts" button appears when status is Pending
 
 ## Pointers
 
 - See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
+- See the `expo` skill for Expo-specific patterns and conventions
