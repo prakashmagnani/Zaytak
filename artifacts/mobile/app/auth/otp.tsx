@@ -2,10 +2,11 @@ import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import {
-  Platform,
+  NativeSyntheticEvent,
   StyleSheet,
   Text,
   TextInput,
+  TextInputKeyPressEventData,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -21,19 +22,71 @@ export default function OTPScreen() {
   const insets = useSafeAreaInsets();
   const { phone } = useLocalSearchParams<{ phone: string }>();
   const { login } = useApp();
-  const [otp, setOtp] = useState("");
+
+  const [digits, setDigits] = useState<string[]>(Array(OTP_LENGTH).fill(""));
   const [error, setError] = useState("");
   const [timer, setTimer] = useState(60);
   const [loading, setLoading] = useState(false);
-  const inputRef = useRef<TextInput>(null);
+  const [focused, setFocused] = useState(0);
+
+  const inputRefs = useRef<Array<TextInput | null>>(Array(OTP_LENGTH).fill(null));
 
   useEffect(() => {
-    inputRef.current?.focus();
+    setTimeout(() => inputRefs.current[0]?.focus(), 120);
     const interval = setInterval(() => {
       setTimer((t) => (t > 0 ? t - 1 : 0));
     }, 1000);
     return () => clearInterval(interval);
   }, []);
+
+  const otp = digits.join("");
+
+  const handleChangeText = (text: string, index: number) => {
+    const cleaned = text.replace(/\D/g, "");
+    if (!cleaned && !digits[index]) return;
+
+    if (error) setError("");
+
+    // Handle paste of full OTP
+    if (cleaned.length > 1) {
+      const pasted = cleaned.slice(0, OTP_LENGTH).split("");
+      const next = [...digits];
+      pasted.forEach((ch, i) => { if (i < OTP_LENGTH) next[i] = ch; });
+      setDigits(next);
+      const focusIdx = Math.min(pasted.length, OTP_LENGTH - 1);
+      inputRefs.current[focusIdx]?.focus();
+      setFocused(focusIdx);
+      return;
+    }
+
+    const next = [...digits];
+    next[index] = cleaned;
+    setDigits(next);
+
+    if (cleaned && index < OTP_LENGTH - 1) {
+      inputRefs.current[index + 1]?.focus();
+      setFocused(index + 1);
+    }
+  };
+
+  const handleKeyPress = (
+    e: NativeSyntheticEvent<TextInputKeyPressEventData>,
+    index: number
+  ) => {
+    if (e.nativeEvent.key === "Backspace") {
+      if (digits[index]) {
+        const next = [...digits];
+        next[index] = "";
+        setDigits(next);
+      } else if (index > 0) {
+        const next = [...digits];
+        next[index - 1] = "";
+        setDigits(next);
+        inputRefs.current[index - 1]?.focus();
+        setFocused(index - 1);
+      }
+    }
+  };
 
   const handleVerify = async () => {
     if (otp.length !== OTP_LENGTH) return;
@@ -42,6 +95,8 @@ export default function OTPScreen() {
     if (otp !== MOCK_OTP) {
       setError("Invalid OTP. Try 123456");
       setLoading(false);
+      setDigits(Array(OTP_LENGTH).fill(""));
+      setTimeout(() => { inputRefs.current[0]?.focus(); setFocused(0); }, 50);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       return;
     }
@@ -54,13 +109,23 @@ export default function OTPScreen() {
     if (timer > 0) return;
     setTimer(60);
     setError("");
-    setOtp("");
+    setDigits(Array(OTP_LENGTH).fill(""));
+    setTimeout(() => { inputRefs.current[0]?.focus(); setFocused(0); }, 50);
   };
 
-  const digits = otp.split("").concat(Array(OTP_LENGTH - otp.length).fill(""));
+  const isComplete = otp.length === OTP_LENGTH;
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.background, paddingTop: insets.top + 20, paddingBottom: insets.bottom + 24 }]}>
+    <View
+      style={[
+        styles.root,
+        {
+          backgroundColor: colors.background,
+          paddingTop: insets.top + 20,
+          paddingBottom: insets.bottom + 24,
+        },
+      ]}
+    >
       <TouchableOpacity
         style={[styles.backBtn, { backgroundColor: colors.muted }]}
         onPress={() => router.back()}
@@ -72,6 +137,7 @@ export default function OTPScreen() {
         <View style={[styles.iconCircle, { backgroundColor: colors.primaryLight }]}>
           <Text style={styles.lockEmoji}>🔐</Text>
         </View>
+
         <Text style={[styles.heading, { color: colors.foreground }]}>Enter OTP</Text>
         <Text style={[styles.subheading, { color: colors.mutedForeground }]}>
           We sent a 6-digit code to{"\n"}
@@ -79,44 +145,41 @@ export default function OTPScreen() {
         </Text>
         <Text style={[styles.hint, { color: colors.accent }]}>Demo: use 123456</Text>
 
-        <TouchableOpacity style={styles.otpRow} onPress={() => inputRef.current?.focus()}>
-          {digits.map((d, i) => (
-            <View
-              key={i}
-              style={[
-                styles.otpBox,
-                {
-                  borderColor:
-                    i === otp.length
+        {/* Individual digit boxes */}
+        <View style={styles.otpRow}>
+          {digits.map((d, i) => {
+            const isFocused = focused === i;
+            return (
+              <TextInput
+                key={i}
+                ref={(r) => { inputRefs.current[i] = r; }}
+                style={[
+                  styles.otpBox,
+                  {
+                    borderColor: isFocused
                       ? colors.primary
                       : d
                       ? colors.primary
                       : colors.border,
-                  backgroundColor: d ? colors.primaryLight : colors.card,
-                },
-              ]}
-            >
-              <Text style={[styles.otpDigit, { color: colors.primary }]}>{d}</Text>
-            </View>
-          ))}
-        </TouchableOpacity>
-
-        <TextInput
-          ref={inputRef}
-          style={styles.hiddenInput}
-          keyboardType="number-pad"
-          maxLength={OTP_LENGTH}
-          value={otp}
-          onChangeText={(t) => {
-            setOtp(t.replace(/\D/g, ""));
-            if (error) setError("");
-            if (t.replace(/\D/g, "").length === OTP_LENGTH) {
-              setTimeout(() => {
-                setOtp(t.replace(/\D/g, ""));
-              }, 0);
-            }
-          }}
-        />
+                    backgroundColor: d ? colors.primaryLight : colors.card,
+                    color: colors.primary,
+                    borderWidth: isFocused ? 2 : 1.5,
+                  },
+                ]}
+                keyboardType="number-pad"
+                maxLength={6}
+                value={d}
+                onChangeText={(t) => handleChangeText(t, i)}
+                onKeyPress={(e) => handleKeyPress(e, i)}
+                onFocus={() => setFocused(i)}
+                onBlur={() => setFocused(-1)}
+                selectTextOnFocus
+                caretHidden
+                textAlign="center"
+              />
+            );
+          })}
+        </View>
 
         {error ? (
           <Text style={[styles.errorText, { color: colors.destructive }]}>{error}</Text>
@@ -125,19 +188,17 @@ export default function OTPScreen() {
         <TouchableOpacity
           style={[
             styles.verifyBtn,
-            {
-              backgroundColor: otp.length === OTP_LENGTH && !loading ? colors.primary : colors.muted,
-            },
+            { backgroundColor: isComplete && !loading ? colors.primary : colors.muted },
           ]}
           onPress={handleVerify}
-          disabled={otp.length !== OTP_LENGTH || loading}
+          disabled={!isComplete || loading}
         >
           <Text
             style={[
               styles.verifyBtnText,
               {
                 color:
-                  otp.length === OTP_LENGTH && !loading
+                  isComplete && !loading
                     ? colors.primaryForeground
                     : colors.mutedForeground,
               },
@@ -148,7 +209,12 @@ export default function OTPScreen() {
         </TouchableOpacity>
 
         <TouchableOpacity onPress={handleResend} disabled={timer > 0}>
-          <Text style={[styles.resendText, { color: timer > 0 ? colors.mutedForeground : colors.primary }]}>
+          <Text
+            style={[
+              styles.resendText,
+              { color: timer > 0 ? colors.mutedForeground : colors.primary },
+            ]}
+          >
             {timer > 0 ? `Resend OTP in ${timer}s` : "Resend OTP"}
           </Text>
         </TouchableOpacity>
@@ -178,7 +244,12 @@ const styles = StyleSheet.create({
   },
   lockEmoji: { fontSize: 36 },
   heading: { fontSize: 26, fontFamily: "Inter_700Bold" },
-  subheading: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 22 },
+  subheading: {
+    fontSize: 14,
+    fontFamily: "Inter_400Regular",
+    textAlign: "center",
+    lineHeight: 22,
+  },
   phone: { fontFamily: "Inter_600SemiBold" },
   hint: { fontSize: 13, fontFamily: "Inter_500Medium" },
   otpRow: { flexDirection: "row", gap: 10, marginVertical: 8 },
@@ -186,17 +257,8 @@ const styles = StyleSheet.create({
     width: 46,
     height: 56,
     borderRadius: 12,
-    borderWidth: 1.5,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  otpDigit: { fontSize: 22, fontFamily: "Inter_700Bold" },
-  hiddenInput: {
-    position: "absolute",
-    opacity: 0,
-    width: 1,
-    height: 1,
-    ...(Platform.OS === "web" ? { display: "none" } : {}),
+    fontSize: 22,
+    fontFamily: "Inter_700Bold",
   },
   errorText: { fontSize: 13, fontFamily: "Inter_400Regular" },
   verifyBtn: {
