@@ -59,6 +59,7 @@ export interface UserProfile {
 export type Currency = "IQD" | "USD" | "SAR" | "KWD" | "EUR";
 
 interface AppContextType {
+  loaded: boolean;
   isAuthenticated: boolean;
   profile: UserProfile | null;
   vehicles: Vehicle[];
@@ -247,11 +248,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setBookings((prev) => prev.map((b) => (b.id === id ? mapBooking(raw) : b)));
   }, []);
 
-  if (!loaded) return null;
-
   return (
     <AppContext.Provider
       value={{
+        loaded,
         isAuthenticated,
         profile,
         vehicles,

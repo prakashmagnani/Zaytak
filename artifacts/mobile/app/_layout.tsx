@@ -15,6 +15,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AppProvider, useApp } from "../context/AppContext";
+import { ActivityIndicator, View } from "react-native";
 import { BookingFlowProvider } from "../context/BookingFlowContext";
 
 SplashScreen.preventAutoHideAsync();
@@ -22,13 +23,23 @@ SplashScreen.preventAutoHideAsync();
 const queryClient = new QueryClient();
 
 function RootLayoutNav() {
-  const { isAuthenticated } = useApp();
+  const { isAuthenticated, loaded } = useApp();
 
   useEffect(() => {
+    if (!loaded) return;
     if (!isAuthenticated) {
       router.replace("/auth");
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, loaded]);
+
+  // Show a centered spinner while AsyncStorage / API init is in progress
+  if (!loaded) {
+    return (
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#fff" }}>
+        <ActivityIndicator size="large" color="#1A6B35" />
+      </View>
+    );
+  }
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
