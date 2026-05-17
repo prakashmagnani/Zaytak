@@ -22,9 +22,9 @@ export default function TabLayout() {
         tabBarStyle: {
           position: "absolute",
           backgroundColor: isIOS ? "transparent" : colors.background,
-          borderTopWidth: isWeb ? 1 : 0,
+          borderTopWidth: isWeb ? 1 : isIOS ? 0 : 0.5,
           borderTopColor: colors.border,
-          elevation: 0,
+          elevation: isIOS ? 0 : 8,
           ...(isWeb ? { height: 84 } : {}),
         },
         tabBarBackground: () =>

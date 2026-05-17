@@ -4,7 +4,6 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import React, { useRef, useState } from "react";
 import {
-  Dimensions,
   FlatList,
   ScrollView,
   StyleSheet,
@@ -16,8 +15,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "../../context/AppContext";
 import { useBookingFlow } from "../../context/BookingFlowContext";
 import { useColors } from "../../hooks/useColors";
-
-const { width } = Dimensions.get("window");
+import { useResponsive } from "../../hooks/useResponsive";
 
 const BANNERS = [
   { id: "1", image: require("../../assets/images/banner1.png"), title: "Free Oil Filter", sub: "With every oil change this month" },
@@ -40,10 +38,14 @@ const TIPS = [
 export default function HomeScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const { width, isSmallScreen } = useResponsive();
   const { profile, vehicles, bookings } = useApp();
   const { setVehicle, resetFlow } = useBookingFlow();
   const [activeBanner, setActiveBanner] = useState(0);
   const flatRef = useRef<FlatList>(null);
+
+  const BANNER_ITEM_WIDTH = width - 40;
+  const BANNER_SNAP_INTERVAL = BANNER_ITEM_WIDTH + 12;
 
   const firstName = profile?.name ? profile.name.split(" ")[0] : null;
   const pendingBookings = bookings.filter((b) => b.status === "Pending" || b.status === "Accepted").length;
@@ -96,7 +98,7 @@ export default function HomeScreen() {
       <View style={[styles.hero, { backgroundColor: colors.primary }]}>
         <View style={styles.heroContent}>
           <Text style={styles.heroLabel}>ON-DEMAND SERVICE</Text>
-          <Text style={styles.heroTitle}>Engine Oil Change</Text>
+          <Text style={[styles.heroTitle, isSmallScreen && styles.heroTitleSm]}>Engine Oil Change</Text>
           <Text style={styles.heroSub}>Quick & reliable service near you</Text>
           <TouchableOpacity
             style={[styles.heroBtn, { backgroundColor: colors.accent }]}
@@ -107,12 +109,14 @@ export default function HomeScreen() {
             <Text style={styles.heroBtnText}>Start Booking</Text>
           </TouchableOpacity>
         </View>
-        <View style={styles.heroIllustration}>
-          <View style={[styles.heroCircle, { backgroundColor: "rgba(255,255,255,0.12)" }]}>
-            <Feather name="tool" size={52} color="rgba(255,255,255,0.9)" />
+        {!isSmallScreen && (
+          <View style={styles.heroIllustration}>
+            <View style={[styles.heroCircle, { backgroundColor: "rgba(255,255,255,0.12)" }]}>
+              <Feather name="tool" size={52} color="rgba(255,255,255,0.9)" />
+            </View>
+            <View style={[styles.heroCircleSmall, { backgroundColor: "rgba(255,255,255,0.08)" }]} />
           </View>
-          <View style={[styles.heroCircleSmall, { backgroundColor: "rgba(255,255,255,0.08)" }]} />
-        </View>
+        )}
       </View>
 
       {/* Active Booking Alert */}
@@ -145,8 +149,12 @@ export default function HomeScreen() {
               onPress={s.label === "Oil Change" ? handleStartBooking : undefined}
               activeOpacity={0.85}
             >
-              <View style={[styles.serviceIcon, { backgroundColor: s.bg }]}>
-                <Feather name={s.icon as any} size={22} color={s.color} />
+              <View style={[
+                styles.serviceIcon,
+                isSmallScreen && styles.serviceIconSm,
+                { backgroundColor: s.bg },
+              ]}>
+                <Feather name={s.icon as any} size={isSmallScreen ? 18 : 22} color={s.color} />
               </View>
               <Text style={[styles.serviceLabel, { color: colors.foreground }]}>{s.label}</Text>
             </TouchableOpacity>
@@ -163,14 +171,20 @@ export default function HomeScreen() {
           ref={flatRef}
           data={BANNERS}
           horizontal
-          pagingEnabled
           showsHorizontalScrollIndicator={false}
+          snapToInterval={BANNER_SNAP_INTERVAL}
+          snapToAlignment="start"
+          decelerationRate="fast"
           contentContainerStyle={{ paddingHorizontal: 20 }}
           onMomentumScrollEnd={(e) => {
-            setActiveBanner(Math.round(e.nativeEvent.contentOffset.x / (width - 32)));
+            const idx = Math.round(e.nativeEvent.contentOffset.x / BANNER_SNAP_INTERVAL);
+            setActiveBanner(Math.max(0, Math.min(idx, BANNERS.length - 1)));
           }}
           renderItem={({ item }) => (
-            <TouchableOpacity style={styles.bannerCard} activeOpacity={0.9}>
+            <TouchableOpacity
+              style={[styles.bannerCard, { width: BANNER_ITEM_WIDTH }]}
+              activeOpacity={0.9}
+            >
               <Image source={item.image} style={styles.bannerImage} contentFit="cover" />
               <View style={styles.bannerOverlay}>
                 <Text style={styles.bannerTitle}>{item.title}</Text>
@@ -317,6 +331,7 @@ const styles = StyleSheet.create({
   heroContent: { flex: 1, gap: 6 },
   heroLabel: { fontSize: 10, fontFamily: "Inter_700Bold", color: "rgba(255,255,255,0.65)", letterSpacing: 1.5 },
   heroTitle: { fontSize: 26, fontFamily: "Inter_700Bold", color: "#fff", lineHeight: 32 },
+  heroTitleSm: { fontSize: 22, lineHeight: 28 },
   heroSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.8)", marginBottom: 4 },
   heroBtn: {
     flexDirection: "row",
@@ -382,10 +397,10 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   serviceIcon: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
+  serviceIconSm: { width: 38, height: 38, borderRadius: 19 },
   serviceLabel: { fontSize: 12, fontFamily: "Inter_600SemiBold", textAlign: "center" },
 
   bannerCard: {
-    width: width - 40,
     height: 156,
     borderRadius: 18,
     overflow: "hidden",

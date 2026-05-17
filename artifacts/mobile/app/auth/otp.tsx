@@ -2,7 +2,10 @@ import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import {
+  KeyboardAvoidingView,
   NativeSyntheticEvent,
+  Platform,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -13,6 +16,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "../../context/AppContext";
 import { useColors } from "../../hooks/useColors";
+import { useResponsive } from "../../hooks/useResponsive";
 
 const OTP_LENGTH = 6;
 const MOCK_OTP = "123456";
@@ -47,7 +51,6 @@ export default function OTPScreen() {
 
     if (error) setError("");
 
-    // Handle paste of full OTP
     if (cleaned.length > 1) {
       const pasted = cleaned.slice(0, OTP_LENGTH).split("");
       const next = [...digits];
@@ -114,117 +117,128 @@ export default function OTPScreen() {
   };
 
   const isComplete = otp.length === OTP_LENGTH;
+  const { width } = useResponsive();
+  const otpBoxSize = Math.min(46, Math.floor((width - 48 - 50) / OTP_LENGTH));
 
   return (
-    <View
-      style={[
-        styles.root,
-        {
-          backgroundColor: colors.background,
-          paddingTop: insets.top + 20,
-          paddingBottom: insets.bottom + 24,
-        },
-      ]}
+    <KeyboardAvoidingView
+      style={[styles.root, { backgroundColor: colors.background }]}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
-      <TouchableOpacity
-        style={[styles.backBtn, { backgroundColor: colors.muted }]}
-        onPress={() => router.back()}
+      <ScrollView
+        contentContainerStyle={[
+          styles.scrollContent,
+          {
+            paddingTop: insets.top + 20,
+            paddingBottom: insets.bottom + 24,
+          },
+        ]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
       >
-        <Text style={[styles.backText, { color: colors.foreground }]}>← Back</Text>
-      </TouchableOpacity>
-
-      <View style={styles.content}>
-        <View style={[styles.iconCircle, { backgroundColor: colors.primaryLight }]}>
-          <Text style={styles.lockEmoji}>🔐</Text>
-        </View>
-
-        <Text style={[styles.heading, { color: colors.foreground }]}>Enter OTP</Text>
-        <Text style={[styles.subheading, { color: colors.mutedForeground }]}>
-          We sent a 6-digit code to{"\n"}
-          <Text style={[styles.phone, { color: colors.foreground }]}>{phone}</Text>
-        </Text>
-        <Text style={[styles.hint, { color: colors.accent }]}>Demo: use 123456</Text>
-
-        {/* Individual digit boxes */}
-        <View style={styles.otpRow}>
-          {digits.map((d, i) => {
-            const isFocused = focused === i;
-            return (
-              <TextInput
-                key={i}
-                ref={(r) => { inputRefs.current[i] = r; }}
-                style={[
-                  styles.otpBox,
-                  {
-                    borderColor: isFocused
-                      ? colors.primary
-                      : d
-                      ? colors.primary
-                      : colors.border,
-                    backgroundColor: d ? colors.primaryLight : colors.card,
-                    color: colors.primary,
-                    borderWidth: isFocused ? 2 : 1.5,
-                  },
-                ]}
-                keyboardType="number-pad"
-                maxLength={6}
-                value={d}
-                onChangeText={(t) => handleChangeText(t, i)}
-                onKeyPress={(e) => handleKeyPress(e, i)}
-                onFocus={() => setFocused(i)}
-                onBlur={() => setFocused(-1)}
-                selectTextOnFocus
-                caretHidden
-                textAlign="center"
-              />
-            );
-          })}
-        </View>
-
-        {error ? (
-          <Text style={[styles.errorText, { color: colors.destructive }]}>{error}</Text>
-        ) : null}
-
         <TouchableOpacity
-          style={[
-            styles.verifyBtn,
-            { backgroundColor: isComplete && !loading ? colors.primary : colors.muted },
-          ]}
-          onPress={handleVerify}
-          disabled={!isComplete || loading}
+          style={[styles.backBtn, { backgroundColor: colors.muted }]}
+          onPress={() => router.back()}
         >
-          <Text
-            style={[
-              styles.verifyBtnText,
-              {
-                color:
-                  isComplete && !loading
-                    ? colors.primaryForeground
-                    : colors.mutedForeground,
-              },
-            ]}
-          >
-            {loading ? "Verifying..." : "Verify & Continue"}
-          </Text>
+          <Text style={[styles.backText, { color: colors.foreground }]}>← Back</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity onPress={handleResend} disabled={timer > 0}>
-          <Text
-            style={[
-              styles.resendText,
-              { color: timer > 0 ? colors.mutedForeground : colors.primary },
-            ]}
-          >
-            {timer > 0 ? `Resend OTP in ${timer}s` : "Resend OTP"}
+        <View style={styles.content}>
+          <View style={[styles.iconCircle, { backgroundColor: colors.primaryLight }]}>
+            <Text style={styles.lockEmoji}>🔐</Text>
+          </View>
+
+          <Text style={[styles.heading, { color: colors.foreground }]}>Enter OTP</Text>
+          <Text style={[styles.subheading, { color: colors.mutedForeground }]}>
+            We sent a 6-digit code to{"\n"}
+            <Text style={[styles.phone, { color: colors.foreground }]}>{phone}</Text>
           </Text>
-        </TouchableOpacity>
-      </View>
-    </View>
+          <Text style={[styles.hint, { color: colors.accent }]}>Demo: use 123456</Text>
+
+          <View style={styles.otpRow}>
+            {digits.map((d, i) => {
+              const isFocused = focused === i;
+              return (
+                <TextInput
+                  key={i}
+                  ref={(r) => { inputRefs.current[i] = r; }}
+                  style={[
+                    styles.otpBox,
+                    {
+                      width: otpBoxSize,
+                      height: Math.min(56, otpBoxSize + 10),
+                      fontSize: otpBoxSize < 40 ? 18 : 22,
+                      borderColor: isFocused
+                        ? colors.primary
+                        : d
+                        ? colors.primary
+                        : colors.border,
+                      backgroundColor: d ? colors.primaryLight : colors.card,
+                      color: colors.primary,
+                      borderWidth: isFocused ? 2 : 1.5,
+                    },
+                  ]}
+                  keyboardType="number-pad"
+                  maxLength={6}
+                  value={d}
+                  onChangeText={(t) => handleChangeText(t, i)}
+                  onKeyPress={(e) => handleKeyPress(e, i)}
+                  onFocus={() => setFocused(i)}
+                  onBlur={() => setFocused(-1)}
+                  selectTextOnFocus
+                  caretHidden
+                  textAlign="center"
+                />
+              );
+            })}
+          </View>
+
+          {error ? (
+            <Text style={[styles.errorText, { color: colors.destructive }]}>{error}</Text>
+          ) : null}
+
+          <TouchableOpacity
+            style={[
+              styles.verifyBtn,
+              { backgroundColor: isComplete && !loading ? colors.primary : colors.muted },
+            ]}
+            onPress={handleVerify}
+            disabled={!isComplete || loading}
+          >
+            <Text
+              style={[
+                styles.verifyBtnText,
+                {
+                  color:
+                    isComplete && !loading
+                      ? colors.primaryForeground
+                      : colors.mutedForeground,
+                },
+              ]}
+            >
+              {loading ? "Verifying..." : "Verify & Continue"}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity onPress={handleResend} disabled={timer > 0}>
+            <Text
+              style={[
+                styles.resendText,
+                { color: timer > 0 ? colors.mutedForeground : colors.primary },
+              ]}
+            >
+              {timer > 0 ? `Resend OTP in ${timer}s` : "Resend OTP"}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, paddingHorizontal: 24 },
+  root: { flex: 1 },
+  scrollContent: { paddingHorizontal: 24, flexGrow: 1 },
   backBtn: {
     alignSelf: "flex-start",
     paddingHorizontal: 14,
