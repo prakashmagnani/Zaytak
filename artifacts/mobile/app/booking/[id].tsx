@@ -106,7 +106,7 @@ export default function BookingDetailScreen() {
       <View style={[styles.header, { paddingTop: insets.top + 16, backgroundColor: colors.primary }]}>
         <TouchableOpacity
           style={[styles.backBtn, { backgroundColor: "rgba(255,255,255,0.2)" }]}
-          onPress={() => router.back()}
+          onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)")}
         >
           <Feather name="arrow-left" size={18} color="#fff" />
         </TouchableOpacity>
