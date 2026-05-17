@@ -43,6 +43,7 @@ function RootLayoutNav() {
       <Stack.Screen name="booking/confirmation" options={{ headerShown: false }} />
       <Stack.Screen name="booking/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="vehicle/add" options={{ headerShown: false }} />
+      <Stack.Screen name="vehicle/edit" options={{ headerShown: false }} />
       <Stack.Screen name="rating/[id]" options={{ headerShown: false, presentation: "modal" }} />
     </Stack>
   );

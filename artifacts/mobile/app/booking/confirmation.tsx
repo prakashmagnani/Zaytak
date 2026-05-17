@@ -1,16 +1,15 @@
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import { router, useFocusEffect } from "expo-router";
+import { router } from "expo-router";
 import * as Linking from "expo-linking";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
-  BackHandler,
+  Animated,
+  Easing,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
-  Animated,
-  Easing,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "../../context/AppContext";
@@ -24,77 +23,86 @@ export default function ConfirmationScreen() {
   const { addBooking } = useApp();
 
   const [bookingId, setBookingId] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  // Snapshot of flow data saved before resetFlow() wipes it
-  const [providerName, setProviderName] = useState<string>("");
-  const [providerAddress, setProviderAddress] = useState<string>("");
-  const [providerLat, setProviderLat] = useState<number>(0);
-  const [providerLng, setProviderLng] = useState<number>(0);
-  const [appointmentSlot, setAppointmentSlot] = useState<string>("");
+  const [loading, setLoading] = useState(true);
 
-  // Animate check circle on success
-  const scaleAnim = React.useRef(new Animated.Value(0)).current;
-  const fadeAnim = React.useRef(new Animated.Value(0)).current;
+  // Snapshot display data before flow is reset
+  const [providerName, setProviderName] = useState("");
+  const [providerAddress, setProviderAddress] = useState("");
+  const [providerLat, setProviderLat] = useState(0);
+  const [providerLng, setProviderLng] = useState(0);
+  const [appointmentSlot, setAppointmentSlot] = useState("");
 
-  // Intercept hardware back / swipe — always go Home
-  useFocusEffect(
-    useCallback(() => {
-      const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-        router.replace("/(tabs)");
-        return true;
-      });
-      return () => sub.remove();
-    }, [])
-  );
+  const submitted = useRef(false);
 
+  const scaleAnim = useRef(new Animated.Value(0)).current;
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+
+  // Watch flow — submit as soon as all required fields are present.
+  // This handles the Expo web timing gap where setSlot() hasn't propagated
+  // yet when the screen first mounts.
   useEffect(() => {
-    if (!flow.vehicle || !flow.oil || !flow.provider || !flow.slot) {
-      router.replace("/(tabs)");
-      return;
-    }
+    if (submitted.current) return;
+    if (!flow.vehicle || !flow.oil || !flow.provider || !flow.slot) return;
+
+    submitted.current = true;
     submitBooking();
-  }, []);
+  }, [flow.vehicle, flow.oil, flow.provider, flow.slot]);
 
   const submitBooking = async () => {
     if (!flow.vehicle || !flow.oil || !flow.provider || !flow.slot) return;
-    setLoading(true);
 
-    // Snapshot display data NOW before resetFlow() clears everything
-    const snapProviderName = flow.provider.name;
-    const snapProviderAddress = flow.provider.address;
-    const snapProviderLat = flow.provider.lat;
-    const snapProviderLng = flow.provider.lng;
+    // Snapshot everything before resetFlow() wipes the context
+    const snapName = flow.provider.name;
+    const snapAddress = flow.provider.address;
+    const snapLat = flow.provider.lat;
+    const snapLng = flow.provider.lng;
     const snapSlot = flow.slot;
+    const snapVehicleId = flow.vehicle.id;
+    const snapProviderId = flow.provider.id;
+    const snapOil = { ...flow.oil };
+    const snapAddons = [...flow.addons];
+    const snapTotal = totalAmount;
 
+    setLoading(true);
     await new Promise((r) => setTimeout(r, 900));
+
     const booking = await addBooking({
-      vehicleId: flow.vehicle.id,
-      providerId: flow.provider.id,
-      oilMasterId: flow.oil.id,
-      oilBrand: flow.oil.brand,
-      oilGrade: flow.oil.grade,
-      oilQuantity: flow.oil.quantity,
-      oilPrice: flow.oil.price,
-      addons: flow.addons,
-      slot: flow.slot,
-      totalAmount,
+      vehicleId: snapVehicleId,
+      providerId: snapProviderId,
+      oilMasterId: snapOil.id,
+      oilBrand: snapOil.brand,
+      oilGrade: snapOil.grade,
+      oilQuantity: snapOil.quantity,
+      oilPrice: snapOil.price,
+      addons: snapAddons,
+      slot: snapSlot,
+      totalAmount: snapTotal,
     });
 
-    // Save snapshots into state, then reset flow
-    setProviderName(snapProviderName);
-    setProviderAddress(snapProviderAddress);
-    setProviderLat(snapProviderLat);
-    setProviderLng(snapProviderLng);
+    setProviderName(snapName);
+    setProviderAddress(snapAddress);
+    setProviderLat(snapLat);
+    setProviderLng(snapLng);
     setAppointmentSlot(snapSlot);
     setBookingId(booking.id);
     setLoading(false);
     resetFlow();
+
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
-    // Entrance animation
     Animated.parallel([
-      Animated.spring(scaleAnim, { toValue: 1, useNativeDriver: true, tension: 60, friction: 8 }),
-      Animated.timing(fadeAnim, { toValue: 1, duration: 400, useNativeDriver: true, easing: Easing.out(Easing.cubic) }),
+      Animated.spring(scaleAnim, {
+        toValue: 1,
+        useNativeDriver: true,
+        tension: 55,
+        friction: 7,
+      }),
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 500,
+        useNativeDriver: true,
+        easing: Easing.out(Easing.cubic),
+      }),
     ]).start();
   };
 
@@ -102,100 +110,103 @@ export default function ConfirmationScreen() {
     if (providerLat && providerLng) {
       Linking.openURL(`https://maps.google.com/?q=${providerLat},${providerLng}`);
     } else {
-      const query = encodeURIComponent(`${providerName}, ${providerAddress}`);
-      Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${query}`);
+      Linking.openURL(
+        `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(providerAddress)}`
+      );
     }
   };
 
-  // ── Loading state ──────────────────────────────────────────────────────────
+  // ── Loading / submitting ───────────────────────────────────────────────────
   if (loading || !bookingId) {
     return (
       <View style={[styles.root, { backgroundColor: colors.background }]}>
-        <View style={styles.loadingContent}>
+        <View style={styles.loadingWrap}>
           <View style={[styles.loadingRing, { borderColor: colors.primary }]}>
             <View style={[styles.loadingInner, { backgroundColor: colors.primaryLight }]}>
-              <Feather name="clock" size={34} color={colors.primary} />
+              <Feather name="clock" size={32} color={colors.primary} />
             </View>
           </View>
-          <Text style={[styles.loadingTitle, { color: colors.foreground }]}>Confirming your booking</Text>
-          <Text style={[styles.loadingSub, { color: colors.mutedForeground }]}>Please wait a moment…</Text>
+          <Text style={[styles.loadingTitle, { color: colors.foreground }]}>
+            Confirming your booking
+          </Text>
+          <Text style={[styles.loadingSub, { color: colors.mutedForeground }]}>
+            Please wait a moment…
+          </Text>
         </View>
       </View>
     );
   }
 
-  // ── Confirmed state ────────────────────────────────────────────────────────
+  // ── Confirmed ──────────────────────────────────────────────────────────────
   return (
-    <View style={[styles.root, { backgroundColor: "#F5F7FA" }]}>
-      {/* Back-to-home header (top-left) */}
-      <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
+    <View style={[styles.root, { backgroundColor: "#F0F2F5" }]}>
+      {/* Top bar with back-to-home */}
+      <View style={[styles.topBar, { paddingTop: insets.top + 10 }]}>
         <TouchableOpacity
-          style={[styles.backBtn, { backgroundColor: "#fff" }]}
+          style={[styles.backBtn, { backgroundColor: "#fff", shadowColor: "#000" }]}
           onPress={() => router.replace("/(tabs)")}
+          activeOpacity={0.8}
         >
-          <Feather name="arrow-left" size={18} color="#333" />
+          <Feather name="arrow-left" size={18} color="#1A1A1A" />
         </TouchableOpacity>
       </View>
 
-      {/* Center card */}
-      <View style={styles.centerWrapper}>
+      {/* Centered card */}
+      <View style={styles.centerWrap}>
         <View style={[styles.card, { backgroundColor: "#fff" }]}>
-          {/* Check badge */}
-          <Animated.View
-            style={[
-              styles.checkWrapper,
-              { transform: [{ scale: scaleAnim }], opacity: fadeAnim },
-            ]}
-          >
-            {/* Sparkle dots */}
-            <View style={[styles.sparkle, styles.sparkleTopLeft, { backgroundColor: colors.accent }]} />
-            <View style={[styles.sparkle, styles.sparkleTopRight, { backgroundColor: "#F87171" }]} />
-            <View style={[styles.sparkle, styles.sparkleBottomLeft, { backgroundColor: "#60A5FA" }]} />
-            <View style={[styles.sparkle, styles.sparkleBottomRight, { backgroundColor: colors.accent }]} />
 
+          {/* Animated check circle */}
+          <Animated.View
+            style={[styles.checkWrap, { transform: [{ scale: scaleAnim }] }]}
+          >
             <View style={[styles.checkCircle, { backgroundColor: colors.primary }]}>
-              <Feather name="check" size={42} color="#fff" strokeWidth={3} />
+              <Feather name="check" size={44} color="#fff" />
             </View>
+            {/* Sparkle accents */}
+            <View style={[styles.dot, styles.dotTL, { backgroundColor: colors.accent }]} />
+            <View style={[styles.dot, styles.dotTR, { backgroundColor: "#F87171" }]} />
+            <View style={[styles.dot, styles.dotBL, { backgroundColor: "#60A5FA" }]} />
+            <View style={[styles.dot, styles.dotBR, { backgroundColor: colors.accent }]} />
           </Animated.View>
 
-          <Animated.View style={{ opacity: fadeAnim, alignItems: "center", gap: 6, width: "100%" }}>
-            <Text style={[styles.confirmedTitle, { color: "#1A1A1A" }]}>Booking Confirmed!</Text>
-            <Text style={[styles.confirmedSub, { color: "#6B7280" }]}>Your appointment is set!</Text>
+          <Animated.View style={[styles.cardBody, { opacity: fadeAnim }]}>
+            <Text style={styles.confirmedTitle}>Booking Confirmed!</Text>
+            <Text style={styles.confirmedSub}>Your appointment is set!</Text>
 
-            {/* Provider + time card */}
+            {/* Provider + slot row */}
             <View style={[styles.apptRow, { backgroundColor: "#F9FAFB", borderColor: "#E5E7EB" }]}>
-              <View style={[styles.apptIconCircle, { backgroundColor: "#1A1A1A" }]}>
+              <View style={[styles.apptIcon, { backgroundColor: "#1C1C1E" }]}>
                 <Feather name="tool" size={18} color="#fff" />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.apptName}>{providerName}</Text>
+                <Text style={styles.apptName} numberOfLines={1}>{providerName}</Text>
                 <Text style={styles.apptTime}>{appointmentSlot}</Text>
               </View>
             </View>
 
-            {/* WhatsApp row */}
+            {/* WhatsApp strip */}
             <View style={[styles.waRow, { backgroundColor: "#F0FDF4", borderColor: "#BBF7D0" }]}>
               <View style={[styles.waIcon, { backgroundColor: "#25D366" }]}>
-                <Feather name="message-circle" size={16} color="#fff" />
+                <Feather name="message-circle" size={15} color="#fff" />
               </View>
-              <Text style={[styles.waText, { color: "#15803D" }]}>Confirmation sent via WhatsApp</Text>
+              <Text style={styles.waText}>Confirmation sent via WhatsApp</Text>
             </View>
 
             {/* Action buttons */}
             <View style={styles.btnRow}>
               <TouchableOpacity
-                style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
+                style={[styles.btn, { backgroundColor: colors.primary }]}
                 onPress={() => router.replace(`/booking/${bookingId}` as any)}
                 activeOpacity={0.85}
               >
-                <Text style={styles.primaryBtnText}>View Booking</Text>
+                <Text style={styles.btnText}>View Booking</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={[styles.secondaryBtn, { backgroundColor: colors.primary }]}
+                style={[styles.btn, { backgroundColor: colors.primary }]}
                 onPress={handleGetDirections}
                 activeOpacity={0.85}
               >
-                <Text style={styles.secondaryBtnText}>Get Directions</Text>
+                <Text style={styles.btnText}>Get Directions</Text>
               </TouchableOpacity>
             </View>
           </Animated.View>
@@ -209,92 +220,87 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
 
   // Loading
-  loadingContent: { flex: 1, alignItems: "center", justifyContent: "center", gap: 18 },
-  loadingRing: { width: 100, height: 100, borderRadius: 50, borderWidth: 3, alignItems: "center", justifyContent: "center" },
-  loadingInner: { width: 80, height: 80, borderRadius: 40, alignItems: "center", justifyContent: "center" },
-  loadingTitle: { fontSize: 19, fontFamily: "Inter_600SemiBold" },
-  loadingSub: { fontSize: 14, fontFamily: "Inter_400Regular" },
+  loadingWrap: { flex: 1, alignItems: "center", justifyContent: "center", gap: 16 },
+  loadingRing: {
+    width: 96, height: 96, borderRadius: 48, borderWidth: 3,
+    alignItems: "center", justifyContent: "center",
+  },
+  loadingInner: {
+    width: 76, height: 76, borderRadius: 38,
+    alignItems: "center", justifyContent: "center",
+  },
+  loadingTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold" },
+  loadingSub: { fontSize: 13, fontFamily: "Inter_400Regular" },
 
   // Top bar
-  topBar: { paddingHorizontal: 20, paddingBottom: 8 },
+  topBar: { paddingHorizontal: 20, paddingBottom: 6 },
   backBtn: {
     width: 40, height: 40, borderRadius: 20,
     alignItems: "center", justifyContent: "center",
-    shadowColor: "#000", shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.08, shadowRadius: 4, elevation: 2,
+    shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 3,
   },
 
-  // Center layout
-  centerWrapper: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 24, paddingBottom: 40 },
+  // Card layout
+  centerWrap: {
+    flex: 1, alignItems: "center", justifyContent: "center",
+    paddingHorizontal: 22, paddingBottom: 32,
+  },
   card: {
-    width: "100%",
-    borderRadius: 24,
-    padding: 28,
-    alignItems: "center",
-    gap: 20,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 20,
-    elevation: 6,
+    width: "100%", borderRadius: 24, padding: 28,
+    alignItems: "center", gap: 0,
+    shadowColor: "#000", shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.09, shadowRadius: 20, elevation: 8,
   },
 
-  // Check animation
-  checkWrapper: { position: "relative", width: 96, height: 96, alignItems: "center", justifyContent: "center", marginBottom: 4 },
-  checkCircle: { width: 88, height: 88, borderRadius: 44, alignItems: "center", justifyContent: "center" },
-  sparkle: { position: "absolute", width: 10, height: 10, borderRadius: 5 },
-  sparkleTopLeft: { top: 4, left: 2 },
-  sparkleTopRight: { top: 0, right: 6 },
-  sparkleBottomLeft: { bottom: 4, left: 6 },
-  sparkleBottomRight: { bottom: 0, right: 2 },
+  // Check circle
+  checkWrap: {
+    width: 100, height: 100,
+    alignItems: "center", justifyContent: "center",
+    marginBottom: 20, position: "relative",
+  },
+  checkCircle: {
+    width: 90, height: 90, borderRadius: 45,
+    alignItems: "center", justifyContent: "center",
+  },
+  dot: { position: "absolute", width: 11, height: 11, borderRadius: 6 },
+  dotTL: { top: 4, left: 2 },
+  dotTR: { top: 2, right: 4 },
+  dotBL: { bottom: 2, left: 6 },
+  dotBR: { bottom: 4, right: 2 },
 
-  // Text
-  confirmedTitle: { fontSize: 26, fontFamily: "Inter_700Bold", textAlign: "center" },
-  confirmedSub: { fontSize: 15, fontFamily: "Inter_400Regular", textAlign: "center" },
+  // Card body
+  cardBody: { width: "100%", alignItems: "center", gap: 14 },
+  confirmedTitle: {
+    fontSize: 26, fontFamily: "Inter_700Bold",
+    color: "#1A1A1A", textAlign: "center",
+  },
+  confirmedSub: {
+    fontSize: 14, fontFamily: "Inter_400Regular",
+    color: "#6B7280", textAlign: "center", marginTop: -6,
+  },
 
   // Appointment row
   apptRow: {
-    width: "100%",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14,
-    borderRadius: 14,
-    padding: 14,
-    borderWidth: 1,
+    width: "100%", flexDirection: "row", alignItems: "center",
+    gap: 12, borderRadius: 14, padding: 14, borderWidth: 1,
   },
-  apptIconCircle: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  apptIcon: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
   apptName: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#1A1A1A" },
   apptTime: { fontSize: 13, fontFamily: "Inter_400Regular", color: "#6B7280", marginTop: 3 },
 
-  // WhatsApp
+  // WhatsApp row
   waRow: {
-    width: "100%",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    borderWidth: 1,
+    width: "100%", flexDirection: "row", alignItems: "center",
+    gap: 10, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 11, borderWidth: 1,
   },
   waIcon: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
-  waText: { fontSize: 13, fontFamily: "Inter_500Medium", flex: 1 },
+  waText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "#15803D", flex: 1 },
 
   // Buttons
-  btnRow: { flexDirection: "row", gap: 10, width: "100%" },
-  primaryBtn: {
-    flex: 1,
-    height: 50,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
+  btnRow: { flexDirection: "row", gap: 10, width: "100%", marginTop: 4 },
+  btn: {
+    flex: 1, height: 50, borderRadius: 12,
+    alignItems: "center", justifyContent: "center",
   },
-  primaryBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
-  secondaryBtn: {
-    flex: 1,
-    height: 50,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  secondaryBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
+  btnText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#fff" },
 });
