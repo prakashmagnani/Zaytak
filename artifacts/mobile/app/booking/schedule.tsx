@@ -9,7 +9,7 @@ import { generateTimeSlots } from "../../data/mockData";
 import { useColors } from "../../hooks/useColors";
 import { useCurrency } from "../../hooks/useCurrency";
 
-const DAY_COUNT = 7;
+const DAY_COUNT = 2;
 
 export default function ScheduleScreen() {
   const colors = useColors();

@@ -39,6 +39,14 @@ export default function ProfileScreen() {
       setError("Name is required");
       return;
     }
+    if (secondaryPhone.trim()) {
+      const digits = secondaryPhone.replace(/\s/g, "");
+      const valid = /^07[3-9]\d{8}$/.test(digits) || /^\+9647[3-9]\d{8}$/.test(digits);
+      if (!valid) {
+        setError("Secondary phone must be a valid Iraqi number (e.g. 0791 234 5678)");
+        return;
+      }
+    }
     setError("");
     await updateProfile({ name: name.trim(), address, secondaryPhone, landmark });
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);

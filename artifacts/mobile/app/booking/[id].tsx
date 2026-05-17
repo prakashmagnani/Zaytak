@@ -1,8 +1,8 @@
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import React, { useState } from "react";
-import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { Alert, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import StatusBadge from "../../components/StatusBadge";
 import { useApp } from "../../context/AppContext";
@@ -76,9 +76,29 @@ export default function BookingDetailScreen() {
     );
   };
 
+  const prevStatusRef = useRef<string | undefined>(undefined);
+
+  useEffect(() => {
+    const prev = prevStatusRef.current;
+    prevStatusRef.current = booking.status;
+    if (prev !== undefined && prev !== "Completed" && booking.status === "Completed" && !booking.isRated) {
+      setTimeout(() => router.push(`/rating/${booking.id}` as any), 600);
+    }
+  }, [booking.status, booking.isRated, booking.id]);
+
   const simulateAccept = async () => {
     await updateBookingStatus(booking.id, "Accepted");
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  };
+
+  const simulateInProgress = async () => {
+    await updateBookingStatus(booking.id, "InProgress");
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+  };
+
+  const simulateComplete = async () => {
+    await updateBookingStatus(booking.id, "Completed");
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
 
   return (
@@ -134,35 +154,51 @@ export default function BookingDetailScreen() {
           </View>
         )}
 
-        {/* Payment prompt (when InProgress, no payment yet) */}
-        {booking.status === "InProgress" && !booking.paymentMethod && (
-          <View style={[styles.paymentCard, { backgroundColor: colors.inProgressLight, borderColor: colors.inProgress }]}>
-            <Text style={[styles.paymentTitle, { color: colors.inProgress }]}>
-              Select Payment Method
-            </Text>
-            <Text style={[styles.paymentSub, { color: colors.mutedForeground }]}>
-              Required before service can begin. Total: {formatPrice(booking.totalAmount)}
-            </Text>
-            <View style={styles.paymentBtns}>
-              <TouchableOpacity
-                style={[styles.payBtn, { backgroundColor: colors.primary }]}
-                onPress={() => handlePayment("Cash")}
-                disabled={paymentLoading}
-              >
-                <Feather name="dollar-sign" size={16} color="#fff" />
-                <Text style={styles.payBtnText}>Cash</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.payBtn, { backgroundColor: colors.inProgress }]}
-                onPress={() => handlePayment("Card")}
-                disabled={paymentLoading}
-              >
-                <Feather name="credit-card" size={16} color="#fff" />
-                <Text style={styles.payBtnText}>Card</Text>
-              </TouchableOpacity>
+        {/* Blocking payment Modal (FR-PAY-03/04) */}
+        <Modal
+          visible={booking.status === "InProgress" && !booking.paymentMethod}
+          transparent
+          animationType="fade"
+          onRequestClose={() => {}}
+        >
+          <View style={styles.paymentOverlay}>
+            <View style={[styles.paymentModal, { backgroundColor: colors.card, borderColor: colors.inProgress }]}>
+              <View style={[styles.paymentIconWrap, { backgroundColor: colors.inProgressLight }]}>
+                <Feather name="credit-card" size={32} color={colors.inProgress} />
+              </View>
+              <Text style={[styles.paymentTitle, { color: colors.inProgress }]}>
+                Select Payment Method
+              </Text>
+              <Text style={[styles.paymentSub, { color: colors.mutedForeground }]}>
+                Service is about to begin. Choose how you will pay before the technician starts.
+              </Text>
+              <Text style={[styles.paymentAmount, { color: colors.foreground }]}>
+                Total: <Text style={{ color: colors.primary, fontFamily: "Inter_700Bold" }}>{formatPrice(booking.totalAmount)}</Text>
+              </Text>
+              <View style={styles.paymentBtns}>
+                <TouchableOpacity
+                  style={[styles.payBtn, { backgroundColor: colors.primary }]}
+                  onPress={() => handlePayment("Cash")}
+                  disabled={paymentLoading}
+                >
+                  <Feather name="dollar-sign" size={18} color="#fff" />
+                  <Text style={styles.payBtnText}>Cash</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.payBtn, { backgroundColor: colors.inProgress }]}
+                  onPress={() => handlePayment("Card")}
+                  disabled={paymentLoading}
+                >
+                  <Feather name="credit-card" size={18} color="#fff" />
+                  <Text style={styles.payBtnText}>Card</Text>
+                </TouchableOpacity>
+              </View>
+              <Text style={[styles.paymentNote, { color: colors.mutedForeground }]}>
+                You must select a payment method to proceed
+              </Text>
             </View>
           </View>
-        )}
+        </Modal>
 
         {/* Status timeline */}
         {!isRejected ? (
@@ -200,6 +236,16 @@ export default function BookingDetailScreen() {
             {booking.status === "Pending" && (
               <TouchableOpacity style={[styles.simulateBtn, { backgroundColor: colors.muted }]} onPress={simulateAccept}>
                 <Text style={[styles.simulateBtnText, { color: colors.mutedForeground }]}>Simulate: Provider Accepts</Text>
+              </TouchableOpacity>
+            )}
+            {booking.status === "Accepted" && (
+              <TouchableOpacity style={[styles.simulateBtn, { backgroundColor: colors.muted }]} onPress={simulateInProgress}>
+                <Text style={[styles.simulateBtnText, { color: colors.mutedForeground }]}>Simulate: Service Started (QR Scanned)</Text>
+              </TouchableOpacity>
+            )}
+            {booking.status === "InProgress" && booking.paymentMethod && (
+              <TouchableOpacity style={[styles.simulateBtn, { backgroundColor: colors.muted }]} onPress={simulateComplete}>
+                <Text style={[styles.simulateBtnText, { color: colors.mutedForeground }]}>Simulate: Service Completed</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -328,20 +374,44 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   approveBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#fff" },
-  paymentCard: { borderRadius: 16, padding: 16, borderWidth: 1.5, gap: 10 },
-  paymentTitle: { fontSize: 16, fontFamily: "Inter_700Bold" },
-  paymentSub: { fontSize: 13, fontFamily: "Inter_400Regular" },
-  paymentBtns: { flexDirection: "row", gap: 12 },
+  paymentOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.65)",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 24,
+  },
+  paymentModal: {
+    width: "100%",
+    borderRadius: 20,
+    borderWidth: 2,
+    padding: 24,
+    gap: 14,
+    alignItems: "center",
+  },
+  paymentIconWrap: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 4,
+  },
+  paymentTitle: { fontSize: 18, fontFamily: "Inter_700Bold", textAlign: "center" },
+  paymentSub: { fontSize: 13, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 20 },
+  paymentAmount: { fontSize: 14, fontFamily: "Inter_500Medium" },
+  paymentBtns: { flexDirection: "row", gap: 12, width: "100%" },
   payBtn: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    paddingVertical: 14,
-    borderRadius: 12,
+    paddingVertical: 16,
+    borderRadius: 14,
   },
-  payBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
+  payBtnText: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#fff" },
+  paymentNote: { fontSize: 11, fontFamily: "Inter_400Regular", textAlign: "center" },
   card: { borderRadius: 16, padding: 16, borderWidth: 1, gap: 12 },
   cardTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
   cardSub: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: -6 },
