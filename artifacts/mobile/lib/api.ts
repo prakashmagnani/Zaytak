@@ -69,6 +69,15 @@ export const api = {
     plateNumber: string;
     vehicleMasterId?: string;
   }) => request<any>("POST", "/vehicles", v),
+  updateVehicle: (id: string, v: {
+    vehicleName?: string;
+    fuelType?: string;
+    carType?: string;
+    brand?: string;
+    modelYear?: number;
+    plateNumber?: string;
+    vehicleMasterId?: string | null;
+  }) => request<any>("PATCH", `/vehicles/${id}`, v),
   deleteVehicle: (id: string) => request<{ ok: boolean }>("DELETE", `/vehicles/${id}`),
 
   // Oils

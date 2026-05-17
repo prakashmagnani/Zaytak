@@ -27,6 +27,11 @@ export default function GarageScreen() {
     ]);
   };
 
+  const handleEdit = (id: string) => {
+    Haptics.selectionAsync();
+    router.push(`/vehicle/edit?id=${id}`);
+  };
+
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       <View style={[styles.header, { paddingTop: insets.top + 16, backgroundColor: colors.primary }]}>
@@ -54,6 +59,7 @@ export default function GarageScreen() {
         renderItem={({ item }) => (
           <VehicleCard
             vehicle={item}
+            onEdit={() => handleEdit(item.id)}
             onDelete={() =>
               handleDelete(item.id, item.name || `${item.brand} ${item.model}`)
             }

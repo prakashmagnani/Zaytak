@@ -9,6 +9,7 @@ interface Props {
   selected?: boolean;
   onSelect?: () => void;
   onDelete?: () => void;
+  onEdit?: () => void;
   selectable?: boolean;
 }
 
@@ -18,7 +19,7 @@ const FUEL_ICONS: Record<string, string> = {
   Hybrid: "battery-charging",
 };
 
-export default function VehicleCard({ vehicle, selected, onSelect, onDelete, selectable }: Props) {
+export default function VehicleCard({ vehicle, selected, onSelect, onDelete, onEdit, selectable }: Props) {
   const colors = useColors();
 
   return (
@@ -70,17 +71,37 @@ export default function VehicleCard({ vehicle, selected, onSelect, onDelete, sel
             <View style={[styles.tag, { backgroundColor: colors.muted }]}>
               <Text style={[styles.tagText, { color: colors.mutedForeground }]}>{vehicle.carType}</Text>
             </View>
+            {vehicle.vehicleMasterId && (
+              <View style={[styles.tag, { backgroundColor: colors.primaryLight }]}>
+                <Feather name="check-circle" size={9} color={colors.primary} />
+                <Text style={[styles.tagText, { color: colors.primary }]}>Catalog</Text>
+              </View>
+            )}
           </View>
         </View>
       </View>
-      {onDelete && (
-        <TouchableOpacity
-          style={[styles.deleteBtn, { backgroundColor: colors.muted }]}
-          onPress={onDelete}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        >
-          <Feather name="trash-2" size={16} color={colors.destructive} />
-        </TouchableOpacity>
+
+      {(onEdit || onDelete) && (
+        <View style={styles.actions}>
+          {onEdit && (
+            <TouchableOpacity
+              style={[styles.actionBtn, { backgroundColor: colors.primaryLight }]}
+              onPress={onEdit}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Feather name="edit-2" size={15} color={colors.primary} />
+            </TouchableOpacity>
+          )}
+          {onDelete && (
+            <TouchableOpacity
+              style={[styles.actionBtn, { backgroundColor: colors.muted }]}
+              onPress={onDelete}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Feather name="trash-2" size={15} color={colors.destructive} />
+            </TouchableOpacity>
+          )}
+        </View>
       )}
     </TouchableOpacity>
   );
@@ -142,6 +163,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 6,
     marginTop: 2,
+    flexWrap: "wrap",
   },
   tag: {
     flexDirection: "row",
@@ -155,12 +177,16 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontFamily: "Inter_500Medium",
   },
-  deleteBtn: {
+  actions: {
+    flexDirection: "row",
+    gap: 6,
+    marginLeft: 8,
+  },
+  actionBtn: {
     width: 34,
     height: 34,
     borderRadius: 17,
     alignItems: "center",
     justifyContent: "center",
-    marginLeft: 8,
   },
 });

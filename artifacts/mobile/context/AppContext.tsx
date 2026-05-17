@@ -69,6 +69,7 @@ interface AppContextType {
   logout: () => Promise<void>;
   updateProfile: (profile: Partial<UserProfile>) => Promise<void>;
   addVehicle: (vehicle: Omit<Vehicle, "id"> & { vehicleMasterId?: string }) => Promise<Vehicle>;
+  updateVehicle: (id: string, updates: Partial<Omit<Vehicle, "id">> & { vehicleMasterId?: string | null }) => Promise<Vehicle>;
   removeVehicle: (id: string) => Promise<void>;
   addBooking: (booking: {
     vehicleId: string;
@@ -178,6 +179,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setProfile((prev) => prev ? { ...prev, ...updates } : prev);
   }, []);
 
+  const updateVehicle = useCallback(async (id: string, updates: Partial<Omit<Vehicle, "id">> & { vehicleMasterId?: string | null }): Promise<Vehicle> => {
+    const raw = await api.updateVehicle(id, {
+      ...(updates.name !== undefined ? { vehicleName: updates.name } : {}),
+      ...(updates.fuelType !== undefined ? { fuelType: updates.fuelType.toUpperCase() } : {}),
+      ...(updates.carType !== undefined ? { carType: updates.carType.toUpperCase() } : {}),
+      ...(updates.brand !== undefined ? { brand: updates.brand } : {}),
+      ...(updates.year !== undefined ? { modelYear: Number(updates.year) } : {}),
+      ...(updates.plateNumber !== undefined ? { plateNumber: updates.plateNumber } : {}),
+      ...(updates.vehicleMasterId !== undefined ? { vehicleMasterId: updates.vehicleMasterId } : {}),
+    });
+    const v = mapVehicle(raw);
+    setVehicles((prev) => prev.map((veh) => (veh.id === id ? v : veh)));
+    return v;
+  }, []);
+
   const addVehicle = useCallback(async (vehicle: Omit<Vehicle, "id"> & { vehicleMasterId?: string }): Promise<Vehicle> => {
     const raw = await api.addVehicle({
       vehicleName: vehicle.name,
@@ -246,6 +262,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         logout,
         updateProfile,
         addVehicle,
+        updateVehicle,
         removeVehicle,
         addBooking,
         updateBookingStatus,
