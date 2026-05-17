@@ -9,6 +9,7 @@ import bookingsRouter from "./bookings";
 import providerAuthRouter from "./provider-auth";
 import providerBookingsRouter from "./provider-bookings";
 import settingsRouter from "./settings";
+import vehicleMastersRouter from "./vehicle-masters";
 
 const router: IRouter = Router();
 
@@ -16,6 +17,7 @@ router.use(healthRouter);
 router.use(authRouter);
 router.use(meRouter);
 router.use(vehiclesRouter);
+router.use(vehicleMastersRouter);
 router.use(oilsRouter);
 router.use(providersRouter);
 router.use(bookingsRouter);

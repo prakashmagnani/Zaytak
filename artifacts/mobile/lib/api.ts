@@ -67,11 +67,16 @@ export const api = {
     brand: string;
     modelYear: number;
     plateNumber: string;
+    vehicleMasterId?: string;
   }) => request<any>("POST", "/vehicles", v),
   deleteVehicle: (id: string) => request<{ ok: boolean }>("DELETE", `/vehicles/${id}`),
 
   // Oils
   getOils: () => request<any[]>("GET", "/oils", undefined, false),
+
+  // Vehicle Masters
+  getVehicleMasters: () => request<{ makes: string[]; byMake: Record<string, { models: string[]; byModel: Record<string, any[]> }> }>("GET", "/vehicle-masters", undefined, false),
+  getVehicleMasterOils: (vehicleMasterId: string) => request<any[]>("GET", `/vehicle-masters/${vehicleMasterId}/oils`, undefined, false),
 
   // Providers
   getProviders: () => request<any[]>("GET", "/providers", undefined, false),

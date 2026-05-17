@@ -24,6 +24,7 @@ interface ApiOilGrade {
   type: string;
   quantity: string;
   price: number;
+  isPrimary?: boolean;
 }
 
 interface ApiOilBrand {
@@ -54,6 +55,7 @@ export default function OilSelectionScreen() {
   const { flow, setOil } = useBookingFlow();
 
   const [apiOilBrands, setApiOilBrands] = useState<ApiOilBrand[]>([]);
+  const [recommendedBrands, setRecommendedBrands] = useState<ApiOilBrand[]>([]);
   const [selectedBrandFilter, setSelectedBrandFilter] = useState("All");
   const [selectedTypeFilter, setSelectedTypeFilter] = useState("All");
   const [selectedOil, setSelectedOil] = useState<FlatOil | null>(null);
@@ -61,14 +63,25 @@ export default function OilSelectionScreen() {
   const [recModalOil, setRecModalOil] = useState<FlatOil | null>(null);
   const [recAlternatives, setRecAlternatives] = useState<FlatOil[]>([]);
 
+  const normalizeBrands = React.useCallback((brands: ApiOilBrand[]) =>
+    brands.map((b: ApiOilBrand) => ({
+      ...b,
+      grades: b.grades.map((g: ApiOilGrade) => ({ ...g, type: normalizeType(g.type) })),
+    })), []);
+
   useEffect(() => {
     api.getOils().then((brands) => {
-      setApiOilBrands(brands.map((b: ApiOilBrand) => ({
-        ...b,
-        grades: b.grades.map((g: ApiOilGrade) => ({ ...g, type: normalizeType(g.type) })),
-      })));
+      setApiOilBrands(normalizeBrands(brands));
     }).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    const masterId = (flow.vehicle as any)?.vehicleMasterId;
+    if (!masterId) return;
+    api.getVehicleMasterOils(masterId).then((brands) => {
+      setRecommendedBrands(normalizeBrands(brands));
+    }).catch(() => {});
+  }, [flow.vehicle]);
 
   const brandFilters = ["All", ...apiOilBrands.map((b) => b.name)];
 
@@ -94,23 +107,26 @@ export default function OilSelectionScreen() {
     if (!flow.vehicle) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
-    const bestOil: FlatOil | null =
-      flatOils.find((o) => o.grade.type === "Synthetic" && o.brandName === "Shell") ??
-      flatOils.find((o) => o.grade.type === "Synthetic") ??
-      flatOils[0] ?? null;
+    // Use vehicle-specific recommendations if available, otherwise fall back to all oils
+    const sourceOils = recommendedBrands.length > 0
+      ? recommendedBrands.flatMap((b) => b.grades.map((g) => ({ brandId: b.id, brandName: b.name, grade: g })))
+      : flatOils;
 
-    const alts = flatOils
-      .filter(
-        (o) =>
-          o.grade.id !== bestOil?.grade.id &&
-          o.grade.type === "Synthetic"
-      )
+    const bestOil: FlatOil | null =
+      sourceOils.find((o) => o.grade.isPrimary && o.brandName === "Shell") ??
+      sourceOils.find((o) => o.grade.isPrimary) ??
+      sourceOils.find((o) => o.grade.type === "Synthetic" && o.brandName === "Shell") ??
+      sourceOils.find((o) => o.grade.type === "Synthetic") ??
+      sourceOils[0] ?? null;
+
+    const alts = sourceOils
+      .filter((o) => o.grade.id !== bestOil?.grade.id)
       .slice(0, 3);
 
     setRecModalOil(bestOil);
     setRecAlternatives(alts);
     setShowRecModal(true);
-  }, [flatOils, flow.vehicle]);
+  }, [flatOils, recommendedBrands, flow.vehicle]);
 
   const handleUseRecommended = (oil: FlatOil) => {
     setSelectedOil(oil);

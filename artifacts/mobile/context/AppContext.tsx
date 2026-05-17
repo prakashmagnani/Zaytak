@@ -11,6 +11,7 @@ export interface Vehicle {
   plateNumber: string;
   fuelType: "Petrol" | "Diesel" | "Hybrid" | "PETROL" | "DIESEL" | "HYBRID";
   carType: "Sedan" | "SUV" | "Pickup" | "Hatchback" | "Coupe" | "SEDAN" | "SUV" | "HATCHBACK" | "PICKUP" | "COUPE";
+  vehicleMasterId?: string;
 }
 
 export interface AddOn {
@@ -67,7 +68,7 @@ interface AppContextType {
   login: (phone: string, name?: string) => Promise<void>;
   logout: () => Promise<void>;
   updateProfile: (profile: Partial<UserProfile>) => Promise<void>;
-  addVehicle: (vehicle: Omit<Vehicle, "id">) => Promise<Vehicle>;
+  addVehicle: (vehicle: Omit<Vehicle, "id"> & { vehicleMasterId?: string }) => Promise<Vehicle>;
   removeVehicle: (id: string) => Promise<void>;
   addBooking: (booking: {
     vehicleId: string;
@@ -177,7 +178,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setProfile((prev) => prev ? { ...prev, ...updates } : prev);
   }, []);
 
-  const addVehicle = useCallback(async (vehicle: Omit<Vehicle, "id">): Promise<Vehicle> => {
+  const addVehicle = useCallback(async (vehicle: Omit<Vehicle, "id"> & { vehicleMasterId?: string }): Promise<Vehicle> => {
     const raw = await api.addVehicle({
       vehicleName: vehicle.name,
       fuelType: vehicle.fuelType.toUpperCase(),
@@ -185,6 +186,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       brand: vehicle.brand,
       modelYear: Number(vehicle.year),
       plateNumber: vehicle.plateNumber,
+      vehicleMasterId: vehicle.vehicleMasterId,
     });
     const v = mapVehicle(raw);
     setVehicles((prev) => [...prev, v]);
@@ -276,6 +278,7 @@ function mapVehicle(raw: any): Vehicle {
     plateNumber: raw.plateNumber,
     fuelType: raw.fuelType,
     carType: raw.carType,
+    vehicleMasterId: raw.vehicleMasterId ?? undefined,
   };
 }
 

@@ -1,0 +1,213 @@
+Make,Model,Trim,Vehicle_Type,Regional_Specs,Engine_Type,Engine_Size,Fuel_Tank_Capacity_L,Engine_Oil_Capacity_L,Recommended_Oil_Grade
+Changan,CS75 Plus,1.5T Blue Label,SUV,GCC Spec,Turbo Petrol,1.5L,55,5,5W-30
+Changan,CS75 Plus,1.5T Blue Label,SUV,Iraq Spec,Turbo Petrol,1.5L,55,5,5W-30
+Changan,CS95,2.0T Plus,SUV,GCC Spec,Turbo Petrol,2.0L,65,5,5W-30
+Changan,CS95,2.0T Plus,SUV,Iraq Spec,Turbo Petrol,2.0L,65,5,5W-30
+Chevrolet,Silverado,1500 5.3L,Pickup,GCC Spec,Petrol,5.3L,98,8,dexos1 5W-30
+Chevrolet,Tahoe,High Country 6.2L,SUV,GCC Spec,Petrol,6.2L,98,8.5,dexos1 0W-20
+Chevrolet,Tahoe,LS 5.3L,SUV,GCC Spec,Petrol,5.3L,98,8,dexos1 5W-30
+Chevrolet,Tahoe,LS 5.3L,SUV,Iraq Spec,Petrol,5.3L,98,8,dexos1 5W-30
+Chevrolet,Tahoe,LT 5.3L,SUV,GCC Spec,Petrol,5.3L,98,8,dexos1 5W-30
+FAW,Bestune T77,1.5T AWD,SUV,Iraq Spec,Turbo Petrol,1.5L,52,5,5W-30
+FAW,J6L,4x2 Cargo,Heavy Truck,Iraq Spec,Diesel,6.7L,200,22,15W-40
+FAW,J6P,6x4 430HP,Heavy Truck,Iraq Spec,Diesel,13.0L,600,40,15W-40
+Ford,Explorer,3.5 EcoBoost,SUV,GCC Spec,Turbo Petrol,3.5L,71,6.1,5W-30
+Ford,F-150,XLT 3.5 EcoBoost,Pickup,GCC Spec,Turbo Petrol,3.5L,104,6.1,5W-30
+Ford,F-150,XLT 3.5 EcoBoost,Pickup,Iraq Spec,Turbo Petrol,3.5L,104,6.1,5W-30
+Ford,Ranger,Wildtrak 2.0 BiTurbo,Pickup,GCC Spec,Bi-Turbo Diesel,2.0L,80,6,5W-30
+Ford,Ranger,XLT 2.0 Turbo,Pickup,GCC Spec,Turbo Diesel,2.0L,80,6,5W-30
+Ford,Ranger,XLT 2.0 Turbo,Pickup,Iraq Spec,Turbo Diesel,2.0L,80,6,5W-30
+Foton,Auman GTL,6x4 430,Heavy Truck,Iraq Spec,Diesel,12.0L,600,38,15W-40
+Foton,Tunland G9,2.0T 4x4,Pickup,GCC Spec,Turbo Diesel,2.0L,80,8,5W-30
+Foton,Tunland G9,2.0T 4x4,Pickup,Iraq Spec,Turbo Diesel,2.0L,80,8,5W-30
+GMC,Sierra,1500 SLE 5.3L,Pickup,GCC Spec,Petrol,5.3L,98,8,dexos1 5W-30
+GMC,Yukon,Denali 6.2L,SUV,GCC Spec,Petrol,6.2L,98,8.5,dexos1 0W-20
+GMC,Yukon,SLE 5.3L,SUV,GCC Spec,Petrol,5.3L,98,8,dexos1 5W-30
+GMC,Yukon,SLE 5.3L,SUV,Iraq Spec,Petrol,5.3L,98,8,dexos1 5W-30
+GMC,Yukon,SLT 5.3L,SUV,GCC Spec,Petrol,5.3L,98,8,dexos1 5W-30
+Geely,Coolray,1.5T Sport,SUV,GCC Spec,Turbo Petrol,1.5L,52,4.2,5W-30
+Geely,Coolray,1.5T Sport,SUV,Iraq Spec,Turbo Petrol,1.5L,52,4.2,5W-30
+Geely,Emgrand,1.5L GL,Sedan,GCC Spec,Petrol,1.5L,52,3.5,5W-30
+Geely,Emgrand,1.5L GL,Sedan,Iraq Spec,Petrol,1.5L,52,3.5,5W-30
+Haval,H6,1.5T Petrol,SUV,GCC Spec,Turbo Petrol,1.5L,57,4.2,5W-30
+Haval,H6,1.5T Petrol,SUV,Iraq Spec,Turbo Petrol,1.5L,57,4.2,5W-30
+Haval,H6,1.5T HEV,SUV,GCC Spec,Hybrid,1.5L,57,4.2,0W-20
+Haval,H6,1.5T HEV,SUV,Iraq Spec,Hybrid,1.5L,57,4.2,0W-20
+Haval,H9,2.0T 4WD,SUV,GCC Spec,Turbo Petrol,2.0L,75,7,5W-30
+Haval,H9,2.0T 4WD,SUV,Iraq Spec,Turbo Petrol,2.0L,75,7,5W-30
+Higer,KLQ6129Q,City Bus,Bus,GCC Spec,Diesel,6.7L,280,22,15W-40
+Higer,KLQ6129Q,City Bus,Bus,Iraq Spec,Diesel,6.7L,280,22,15W-40
+Hino,300 Series,WU710R / 4-ton,Light Truck,GCC Spec,Diesel,4.0L,100,12,15W-40
+Hino,300 Series,WU710R / 4-ton,Light Truck,Iraq Spec,Diesel,4.0L,100,12,15W-40
+Hino,500 Series,FC9J / 9-ton,Medium Truck,GCC Spec,Diesel,7.7L,200,25,15W-40
+Hino,500 Series,FC9J / 9-ton,Medium Truck,Iraq Spec,Diesel,7.7L,200,25,15W-40
+Hino,700 Series,SS1EKAA / Tractor,Heavy Truck,GCC Spec,Diesel,12.9L,500,38,15W-40
+Hino,700 Series,SS1EKAA / Tractor,Heavy Truck,Iraq Spec,Diesel,12.9L,500,38,15W-40
+Hyundai,HD78,4.0L Cargo,Light Truck,GCC Spec,Diesel,3.9L,100,10,15W-40
+Hyundai,HD78,4.0L Cargo,Light Truck,Iraq Spec,Diesel,3.9L,100,10,15W-40
+Hyundai,HD170,6x4 Tractor,Heavy Truck,GCC Spec,Diesel,9.0L,300,28,15W-40
+Hyundai,HD170,6x4 Tractor,Heavy Truck,Iraq Spec,Diesel,9.0L,300,28,15W-40
+Hyundai,Sonata,2.4L GL,Sedan,GCC Spec,Petrol,2.4L,70,4.8,5W-20
+Hyundai,Sonata,2.4L GL,Sedan,Iraq Spec,Petrol,2.4L,70,4.8,5W-20
+Hyundai,Tucson,1.6T GLS,SUV,GCC Spec,Turbo Petrol,1.6L,62,4.8,5W-30
+Hyundai,Tucson,2.0L GL,SUV,GCC Spec,Petrol,2.0L,62,4.2,5W-20
+Hyundai,Tucson,2.0L GL,SUV,Iraq Spec,Petrol,2.0L,62,4.2,5W-20
+Hyundai,Tucson,2.0D GLS,SUV,GCC Spec,Diesel,2.0L,62,5.2,5W-30
+Hyundai,Tucson,2.0D GLS,SUV,Iraq Spec,Diesel,2.0L,62,5.2,5W-30
+Isuzu,D-Max,LS 1.9D,Pickup,GCC Spec,Turbo Diesel,1.9L,76,6.5,5W-30
+Isuzu,D-Max,LS 1.9D,Pickup,Iraq Spec,Turbo Diesel,1.9L,76,6.5,5W-30
+Isuzu,D-Max,LS 3.0D,Pickup,GCC Spec,Turbo Diesel,3.0L,76,8.6,15W-40
+Isuzu,D-Max,LS 3.0D,Pickup,Iraq Spec,Turbo Diesel,3.0L,76,8.6,15W-40
+Isuzu,NPR,75 Light,Light Truck,GCC Spec,Diesel,3.0L,100,10,15W-40
+Isuzu,NPR,75 Light,Light Truck,Iraq Spec,Diesel,3.0L,100,10,15W-40
+Isuzu,FVR,34P / 6-ton,Medium Truck,GCC Spec,Diesel,5.2L,200,20.5,15W-40
+Isuzu,FVR,34P / 6-ton,Medium Truck,Iraq Spec,Diesel,5.2L,200,20.5,15W-40
+Isuzu,FXZ,350 / 10-ton,Heavy Truck,GCC Spec,Diesel,7.8L,300,30,15W-40
+Isuzu,FXZ,350 / 10-ton,Heavy Truck,Iraq Spec,Diesel,7.8L,300,30,15W-40
+JAC,T8,2.0T 4x4,Pickup,GCC Spec,Turbo Petrol,2.0L,75,5,5W-30
+JAC,T8,2.0T 4x4,Pickup,Iraq Spec,Turbo Petrol,2.0L,75,5,5W-30
+JAC,T8 Pro,2.0T 4WD,Pickup,GCC Spec,Turbo Petrol,2.0L,75,5,5W-30
+JAC,T8 Pro,2.0T 4WD,Pickup,Iraq Spec,Turbo Petrol,2.0L,75,5,5W-30
+Jetour,Dashing,1.5T,SUV,GCC Spec,Turbo Petrol,1.5L,55,4.5,5W-30
+Jetour,Dashing,1.5T,SUV,Iraq Spec,Turbo Petrol,1.5L,55,4.5,5W-30
+Jetour,X70,1.6T Plus,SUV,GCC Spec,Turbo Petrol,1.6L,55,4.5,5W-30
+Jetour,X70,1.6T Plus,SUV,Iraq Spec,Turbo Petrol,1.6L,55,4.5,5W-30
+Kia,Cerato,1.6L Base,Sedan,GCC Spec,Petrol,1.6L,52,4.2,5W-20
+Kia,Cerato,1.6L Base,Sedan,Iraq Spec,Petrol,1.6L,52,4.2,5W-20
+Kia,Sportage,2.0L LX,SUV,GCC Spec,Petrol,2.0L,62,4.2,5W-20
+Kia,Sportage,2.0L LX,SUV,Iraq Spec,Petrol,2.0L,62,4.2,5W-20
+Kia,Sportage,2.0D EX,SUV,GCC Spec,Diesel,2.0L,62,5.2,5W-30
+Kia,Sportage,2.0D EX,SUV,Iraq Spec,Diesel,2.0L,62,5.2,5W-30
+Kia,Sorento,2.4L V4,SUV,GCC Spec,Petrol,2.4L,67,5,5W-20
+Kia,K2700,Minibus,Bus,GCC Spec,Diesel,2.7L,70,7.5,15W-40
+Kia,K2700,Minibus,Bus,Iraq Spec,Diesel,2.7L,70,7.5,15W-40
+King Long,XMQ6127Y,Coach,Bus,GCC Spec,Diesel,9.3L,320,28,15W-40
+King Long,XMQ6127Y,Coach,Bus,Iraq Spec,Diesel,9.3L,320,28,15W-40
+MAN,TGS,26.440 6x4,Heavy Truck,GCC Spec,Diesel,12.4L,590,40,15W-40
+MAN,TGS,26.440 6x4,Heavy Truck,Iraq Spec,Diesel,12.4L,590,40,15W-40
+MAN,TGX,18.500 6x4,Heavy Truck,GCC Spec,Diesel,12.4L,590,40,15W-40
+MAN,TGX,18.500 6x4,Heavy Truck,Iraq Spec,Diesel,12.4L,590,40,15W-40
+Mercedes-Benz,Actros,1845 LS,Heavy Truck,GCC Spec,Diesel,12.8L,570,38,10W-40
+Mercedes-Benz,Actros,1845 LS,Heavy Truck,Iraq Spec,Diesel,12.8L,570,38,10W-40
+Mercedes-Benz,Actros,2645 6x4,Heavy Truck,GCC Spec,Diesel,15.6L,570,45,10W-40
+Mercedes-Benz,Actros,2645 6x4,Heavy Truck,Iraq Spec,Diesel,15.6L,570,45,10W-40
+Mercedes-Benz,G-Class,G 500,SUV,GCC Spec,Petrol,4.0L,100,8.5,0W-20
+Mercedes-Benz,G-Class,G 63 AMG,SUV,GCC Spec,Turbo Petrol,4.0L,100,8.5,0W-40
+Mercedes-Benz,Sprinter,516 CDI,Van,GCC Spec,Diesel,2.1L,75,9,5W-30
+Mercedes-Benz,Sprinter,516 CDI,Van,Iraq Spec,Diesel,2.1L,75,9,5W-30
+Mercedes-Benz,Travego,16 RHD Coach,Bus,GCC Spec,Diesel,12.8L,580,42,10W-40
+MG,MG HS,1.5T Comfort,SUV,GCC Spec,Turbo Petrol,1.5L,55,4.2,5W-30
+MG,MG HS,1.5T Comfort,SUV,Iraq Spec,Turbo Petrol,1.5L,55,4.2,5W-30
+MG,MG HS Plus,2.0T AWD,SUV,GCC Spec,Turbo Petrol,2.0L,58,5,5W-30
+MG,MG HS Plus,2.0T AWD,SUV,Iraq Spec,Turbo Petrol,2.0L,58,5,5W-30
+MG,MG5,1.5T Auto,Sedan,GCC Spec,Turbo Petrol,1.5L,52,4.2,5W-30
+MG,MG5,1.5T Auto,Sedan,Iraq Spec,Turbo Petrol,1.5L,52,4.2,5W-30
+MG,MG5,1.5T Manual,Sedan,GCC Spec,Turbo Petrol,1.5L,52,4.2,5W-30
+MG,MG5,1.5T Manual,Sedan,Iraq Spec,Turbo Petrol,1.5L,52,4.2,5W-30
+MG,ZS EV,Standard Range,SUV,GCC Spec,Electric,Electric,44.5,0,
+Mitsubishi,L200 Triton,GLS 2.4D,Pickup,GCC Spec,Turbo Diesel,2.4L,75,7,5W-30
+Mitsubishi,L200 Triton,GLS 2.4D,Pickup,Iraq Spec,Turbo Diesel,2.4L,75,7,5W-30
+Mitsubishi,L200 Triton,GLX 2.4D,Pickup,GCC Spec,Turbo Diesel,2.4L,75,7,5W-30
+Mitsubishi,L200 Triton,GLX 2.4D,Pickup,Iraq Spec,Turbo Diesel,2.4L,75,7,5W-30
+Mitsubishi,Pajero,3.5 GLS,SUV,GCC Spec,Petrol,3.5L,87,4.5,5W-30
+Mitsubishi,Pajero,3.5 GLS,SUV,Iraq Spec,Petrol,3.5L,87,4.5,5W-30
+Mitsubishi,Pajero,3.8 GLS,SUV,GCC Spec,Petrol,3.8L,87,5,5W-30
+Mitsubishi,Pajero,3.8 GLS,SUV,Iraq Spec,Petrol,3.8L,87,5,5W-30
+Nissan,Navara,SE 2.5D,Pickup,GCC Spec,Turbo Diesel,2.5L,80,9.6,5W-30
+Nissan,Navara,SE 2.5D,Pickup,Iraq Spec,Turbo Diesel,2.5L,80,9.6,5W-30
+Nissan,Navara,SL 2.5D,Pickup,GCC Spec,Turbo Diesel,2.5L,80,9.6,5W-30
+Nissan,Navara,SL 2.5D,Pickup,Iraq Spec,Turbo Diesel,2.5L,80,9.6,5W-30
+Nissan,Patrol,LE V8,SUV,GCC Spec,Petrol,5.6L,140,6,5W-30
+Nissan,Patrol,SE V6,SUV,GCC Spec,Petrol,4.0L,140,5.5,5W-30
+Nissan,Patrol,SE V6,SUV,Iraq Spec,Petrol,4.0L,140,5.5,5W-30
+Nissan,Patrol,SE V8,SUV,GCC Spec,Petrol,5.6L,140,6,5W-30
+Nissan,Patrol,SE V8,SUV,Iraq Spec,Petrol,5.6L,140,6,5W-30
+Nissan,Sunny,1.6S,Sedan,GCC Spec,Petrol,1.6L,50,3.4,5W-30
+Nissan,Sunny,1.6S,Sedan,Iraq Spec,Petrol,1.6L,50,3.4,5W-30
+Nissan,Sunny,1.6SV,Sedan,GCC Spec,Petrol,1.6L,50,3.4,5W-30
+Nissan,Sunny,1.6SV,Sedan,Iraq Spec,Petrol,1.6L,50,3.4,5W-30
+Nissan,Urvan,NV350 High Roof,Van,GCC Spec,Diesel,2.5L,65,9.6,5W-30
+Nissan,Urvan,NV350 High Roof,Van,Iraq Spec,Diesel,2.5L,65,9.6,5W-30
+Scania,G410,6x4 Construction,Heavy Truck,GCC Spec,Diesel,13.0L,600,38,10W-40
+Scania,G410,6x4 Construction,Heavy Truck,Iraq Spec,Diesel,13.0L,600,38,10W-40
+Scania,R450,6x4 Tractor,Heavy Truck,GCC Spec,Diesel,13.0L,600,38,10W-40
+Scania,R450,6x4 Tractor,Heavy Truck,Iraq Spec,Diesel,13.0L,600,38,10W-40
+Scania,R500,6x4 Tractor,Heavy Truck,GCC Spec,Diesel,13.0L,600,38,10W-40
+Scania,R500,6x4 Tractor,Heavy Truck,Iraq Spec,Diesel,13.0L,600,38,10W-40
+Shacman,X3000,6x4 430HP Tractor,Heavy Truck,GCC Spec,Diesel,12.5L,700,35,15W-40
+Shacman,X3000,6x4 430HP Tractor,Heavy Truck,Iraq Spec,Diesel,12.5L,700,35,15W-40
+Shacman,X3000,8x4 Tipper,Heavy Truck,Iraq Spec,Diesel,12.5L,700,35,15W-40
+Sinotruk,HOWO A7,6x4 Tractor 371HP,Heavy Truck,GCC Spec,Diesel,9.7L,600,38,15W-40
+Sinotruk,HOWO A7,6x4 Tractor 371HP,Heavy Truck,Iraq Spec,Diesel,9.7L,600,38,15W-40
+Sinotruk,HOWO T7H,6x4 Tractor 440HP,Heavy Truck,GCC Spec,Diesel,11.0L,600,40,15W-40
+Sinotruk,HOWO T7H,6x4 Tractor 440HP,Heavy Truck,Iraq Spec,Diesel,11.0L,600,40,15W-40
+Toyota,Corolla,1.6L Base,Sedan,GCC Spec,Petrol,1.6L,55,4.2,0W-20
+Toyota,Corolla,1.6L Base,Sedan,Iraq Spec,Petrol,1.6L,55,4.2,0W-20
+Toyota,Corolla,2.0L Sport,Sedan,GCC Spec,Petrol,2.0L,60,4.7,0W-16
+Toyota,Corolla,1.8 Hybrid,Sedan,GCC Spec,Hybrid,1.8L,43,4.2,0W-20
+Toyota,Camry,2.5L,Sedan,GCC Spec,Petrol,2.5L,60,4.6,0W-16
+Toyota,Camry,Hybrid,Sedan,GCC Spec,Hybrid,2.5L,50,4.6,0W-16
+Toyota,Fortuner,4.0 V6,SUV,GCC Spec,Petrol,4.0L,80,5.5,5W-30
+Toyota,Fortuner,EXR 2.4,SUV,GCC Spec,Turbo Diesel,2.4L,80,6.6,0W-20
+Toyota,Fortuner,EXR 2.4,SUV,Iraq Spec,Turbo Diesel,2.4L,80,6.6,0W-20
+Toyota,Fortuner,EXR 2.8,SUV,GCC Spec,Turbo Diesel,2.8L,80,7,0W-20
+Toyota,Fortuner,EXR 2.8,SUV,Iraq Spec,Turbo Diesel,2.8L,80,7,0W-20
+Toyota,Hilux,SR,Pickup,GCC Spec,Turbo Diesel,2.8L,80,7,0W-20
+Toyota,Hilux,SR,Pickup,Iraq Spec,Turbo Diesel,2.8L,80,7,0W-20
+Toyota,Hilux,SR5,Pickup,GCC Spec,Turbo Diesel,2.8L,80,7,0W-20
+Toyota,Hilux,SR5,Pickup,Iraq Spec,Turbo Diesel,2.8L,80,7,0W-20
+Toyota,Hilux,SR5 Petrol,Pickup,GCC Spec,Petrol,2.7L,80,5.5,5W-30
+Toyota,Hilux,SR5 Petrol,Pickup,Iraq Spec,Petrol,2.7L,80,5.5,5W-30
+Toyota,Hiace,Commuter,Van,GCC Spec,Diesel,2.8L,70,7,0W-20
+Toyota,Hiace,Commuter,Van,Iraq Spec,Diesel,2.8L,70,7,0W-20
+Toyota,Hiace,GL (Van),Van,GCC Spec,Diesel,2.8L,70,7,0W-20
+Toyota,Hiace,GL (Van),Van,Iraq Spec,Diesel,2.8L,70,7,0W-20
+Toyota,Land Cruiser Prado,TXL,SUV,GCC Spec,Turbo Diesel,2.8L,87,7,0W-20
+Toyota,Land Cruiser Prado,TXL,SUV,Iraq Spec,Turbo Diesel,2.8L,87,7,0W-20
+Toyota,Land Cruiser Prado,VXL,SUV,GCC Spec,Petrol,4.0L,87,5.5,5W-30
+Toyota,Land Cruiser 300,GX,SUV,GCC Spec,Turbo Diesel,3.3L,93,7,5W-30
+Toyota,Land Cruiser 300,GX,SUV,Iraq Spec,Turbo Diesel,3.3L,93,7,5W-30
+Toyota,Land Cruiser 300,VX,SUV,GCC Spec,Turbo Diesel,3.3L,93,7,5W-30
+Toyota,Land Cruiser 300,VX,SUV,Iraq Spec,Turbo Diesel,3.3L,93,7,5W-30
+Toyota,Land Cruiser 300,VX-R,SUV,GCC Spec,V6 Twin Turbo Petrol,3.5L,93,6.4,0W-20
+Toyota,Land Cruiser 79,Double Cab,Utility,GCC Spec,Diesel,4.2L,130,9.5,15W-40
+Toyota,Land Cruiser 79,Double Cab,Utility,Iraq Spec,Diesel,4.2L,130,9.5,15W-40
+Toyota,Land Cruiser 79,Double Cab V8,Utility,GCC Spec,Petrol,4.5L,130,9,5W-30
+Toyota,Land Cruiser 79,Single Cab,Utility,GCC Spec,Diesel,4.2L,130,9.5,15W-40
+Toyota,Land Cruiser 79,Single Cab,Utility,Iraq Spec,Diesel,4.2L,130,9.5,15W-40
+Volvo,FH,500 6x4,Heavy Truck,GCC Spec,Diesel,13.0L,600,35,10W-40
+Volvo,FH,500 6x4,Heavy Truck,Iraq Spec,Diesel,13.0L,600,35,10W-40
+Volvo,FH16,700 6x4,Heavy Truck,GCC Spec,Diesel,16.1L,600,42,10W-40
+Volvo,FH16,700 6x4,Heavy Truck,Iraq Spec,Diesel,16.1L,600,42,10W-40
+Volvo,FM,370 4x2,Heavy Truck,GCC Spec,Diesel,11.0L,400,28,10W-40
+Volvo,FM,370 4x2,Heavy Truck,Iraq Spec,Diesel,11.0L,400,28,10W-40
+Yutong,ZK6122H9,12m City Bus,Bus,GCC Spec,Diesel,7.7L,300,25,15W-40
+Yutong,ZK6122H9,12m City Bus,Bus,Iraq Spec,Diesel,7.7L,300,25,15W-40
+Yutong,ZK6128H,12.8m Coach,Bus,GCC Spec,Diesel,10.5L,380,32,15W-40
+Yutong,ZK6128H,12.8m Coach,Bus,Iraq Spec,Diesel,10.5L,380,32,15W-40
+Tata,Intra,Standard,Light Commercial,GCC/Iraq Spec,Diesel,2.2L,60,7,15W-40
+Tata,Ace,Standard,Light Commercial,GCC/Iraq Spec,Diesel,1.5L,30,5,15W-40
+Tata,407,LPT,Light Truck,GCC/Iraq Spec,Diesel,3.0L,100,7,15W-40
+Tata,709,LPT,Light Truck,GCC/Iraq Spec,Diesel,3.8L,150,9,15W-40
+Tata,LPT 1613,LPT,Medium Truck,GCC/Iraq Spec,Diesel,5.7L,200,12,15W-40
+Tata,Signa 4025,6x2,Heavy Truck,GCC/Iraq Spec,Diesel,6.7L,300,28,15W-40
+Tata,Signa 4025,6x4,Heavy Truck,GCC/Iraq Spec,Diesel,6.7L,400,30,15W-40
+Tata,Prima 4030,Standard,Heavy Truck,GCC/Iraq Spec,Diesel,7.0L,350,30,15W-40
+Tata,Prima 4530,Standard,Heavy Truck,GCC/Iraq Spec,Diesel,9.0L,400,32,15W-40
+Tata,Prima 5530,Standard,Heavy Tractor,GCC/Iraq Spec,Diesel,11.0L,500,35,15W-40
+Tata,Prima 6040,Standard,Heavy Tractor,GCC/Iraq Spec,Diesel,13.0L,600,38,15W-40
+Tata,Winger,Minibus,Bus,GCC/Iraq Spec,Diesel,2.2L,65,7,15W-40
+Mahindra,Bolero,Standard,SUV,GCC/Iraq Spec,Diesel,2.2L,50,6.5,15W-40
+Mahindra,Scorpio-N,Standard,SUV,GCC/Iraq Spec,Diesel,2.2L,60,7.5,15W-40
+Mahindra,Pik-Up,S6,Pickup,GCC/Iraq Spec,Diesel,2.2L,60,7,15W-40
+Mahindra,Pik-Up,S10,Pickup,GCC/Iraq Spec,Diesel,2.6L,80,8.5,15W-40
+Mahindra,Furio,7T,Light Truck,GCC/Iraq Spec,Diesel,3.0L,120,9,15W-40
+Mahindra,Furio,12T,Medium Truck,GCC/Iraq Spec,Diesel,3.5L,180,11,15W-40
+Ashok Leyland,Dost,Light Truck,GCC/Iraq Spec,Diesel,2.5L,60,6,15W-40,
+Ashok Leyland,Partner,Light Truck,GCC/Iraq Spec,Diesel,3.0L,90,7,15W-40,
+Ashok Leyland,1616,Medium Truck,GCC/Iraq Spec,Diesel,5.7L,200,13,15W-40,
+Suzuki,Swift,1.2L,Sedan,GCC Spec,Petrol,1.2L,37,3.5,5W-30
+Suzuki,Swift,1.5L,Sedan,GCC Spec,Petrol,1.5L,42,4.2,0W-20
+Suzuki,Vitara Brezza,1.5L,Compact SUV,GCC Spec,Petrol,1.5L,45,4.0,5W-30
+Honda,Civic,1.5T,Sedan,GCC Spec,Petrol,1.5L,47,3.5,0W-20
+Honda,CR-V,1.5T,SUV,GCC Spec,Petrol,1.5L,53,4.0,0W-20

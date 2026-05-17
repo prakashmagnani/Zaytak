@@ -11,13 +11,14 @@ router.get("/vehicles", requireCustomer, async (req, res) => {
 });
 
 router.post("/vehicles", requireCustomer, async (req, res) => {
-  const { vehicleName, fuelType, carType, brand, modelYear, plateNumber } = req.body as {
+  const { vehicleName, fuelType, carType, brand, modelYear, plateNumber, vehicleMasterId } = req.body as {
     vehicleName: string;
     fuelType: string;
     carType: string;
     brand: string;
     modelYear: number;
     plateNumber: string;
+    vehicleMasterId?: string;
   };
   const [vehicle] = await db
     .insert(vehiclesTable)
@@ -29,6 +30,7 @@ router.post("/vehicles", requireCustomer, async (req, res) => {
       brand,
       modelYear: Number(modelYear),
       plateNumber,
+      ...(vehicleMasterId ? { vehicleMasterId } : {}),
     })
     .returning();
   res.status(201).json(vehicle);
