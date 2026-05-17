@@ -1,22 +1,45 @@
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import { router } from "expo-router";
-import React, { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { router, useFocusEffect } from "expo-router";
+import * as Linking from "expo-linking";
+import React, { useCallback, useEffect, useState } from "react";
+import {
+  BackHandler,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+  Animated,
+  Easing,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "../../context/AppContext";
 import { useBookingFlow } from "../../context/BookingFlowContext";
 import { useColors } from "../../hooks/useColors";
-import { useCurrency } from "../../hooks/useCurrency";
 
 export default function ConfirmationScreen() {
   const colors = useColors();
-  const { formatPrice } = useCurrency();
   const insets = useSafeAreaInsets();
   const { flow, totalAmount, resetFlow } = useBookingFlow();
   const { addBooking } = useApp();
+
   const [bookingId, setBookingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  // Animate check circle on success
+  const scaleAnim = React.useRef(new Animated.Value(0)).current;
+  const fadeAnim = React.useRef(new Animated.Value(0)).current;
+
+  // Intercept hardware back / swipe — always go Home
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+        router.replace("/(tabs)");
+        return true;
+      });
+      return () => sub.remove();
+    }, [])
+  );
 
   useEffect(() => {
     if (!flow.vehicle || !flow.oil || !flow.provider || !flow.slot) {
@@ -29,7 +52,7 @@ export default function ConfirmationScreen() {
   const submitBooking = async () => {
     if (!flow.vehicle || !flow.oil || !flow.provider || !flow.slot) return;
     setLoading(true);
-    await new Promise((r) => setTimeout(r, 800));
+    await new Promise((r) => setTimeout(r, 900));
     const booking = await addBooking({
       vehicleId: flow.vehicle.id,
       providerId: flow.provider.id,
@@ -44,331 +67,210 @@ export default function ConfirmationScreen() {
     });
     setBookingId(booking.id);
     setLoading(false);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     resetFlow();
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+
+    // Entrance animation
+    Animated.parallel([
+      Animated.spring(scaleAnim, { toValue: 1, useNativeDriver: true, tension: 60, friction: 8 }),
+      Animated.timing(fadeAnim, { toValue: 1, duration: 400, useNativeDriver: true, easing: Easing.out(Easing.cubic) }),
+    ]).start();
   };
 
+  const handleGetDirections = () => {
+    if (!flow.provider) return;
+    const query = encodeURIComponent(`${flow.provider.name}, ${flow.provider.address}`);
+    Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${query}`);
+  };
+
+  // ── Loading state ──────────────────────────────────────────────────────────
   if (loading || !bookingId) {
     return (
-      <View style={[styles.loadingScreen, { backgroundColor: colors.background }]}>
-        <View style={[styles.loadingCircle, { backgroundColor: colors.primaryLight }]}>
-          <Feather name="loader" size={40} color={colors.primary} />
+      <View style={[styles.root, { backgroundColor: colors.background }]}>
+        <View style={styles.loadingContent}>
+          <View style={[styles.loadingRing, { borderColor: colors.primary }]}>
+            <View style={[styles.loadingInner, { backgroundColor: colors.primaryLight }]}>
+              <Feather name="clock" size={34} color={colors.primary} />
+            </View>
+          </View>
+          <Text style={[styles.loadingTitle, { color: colors.foreground }]}>Confirming your booking</Text>
+          <Text style={[styles.loadingSub, { color: colors.mutedForeground }]}>Please wait a moment…</Text>
         </View>
-        <Text style={[styles.loadingTitle, { color: colors.foreground }]}>Confirming your booking</Text>
-        <Text style={[styles.loadingSub, { color: colors.mutedForeground }]}>Please wait a moment...</Text>
       </View>
     );
   }
 
+  // ── Confirmed state ────────────────────────────────────────────────────────
   return (
-    <ScrollView
-      style={[styles.root, { backgroundColor: colors.background }]}
-      contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
-      showsVerticalScrollIndicator={false}
-    >
-      {/* Success Hero */}
-      <View style={[styles.successHero, { backgroundColor: colors.primary, paddingTop: insets.top + 20 }]}>
-        <View style={[styles.successCircle, { backgroundColor: "rgba(255,255,255,0.2)" }]}>
-          <Feather name="check" size={52} color="#fff" />
-        </View>
-        <Text style={styles.successTitle}>Booking Confirmed!</Text>
-        <Text style={styles.successSub}>Your request has been sent to the service provider</Text>
-        <View style={[styles.idBadge, { backgroundColor: "rgba(255,255,255,0.2)" }]}>
-          <Feather name="hash" size={13} color="rgba(255,255,255,0.85)" />
-          <Text style={styles.idText}>{bookingId}</Text>
-        </View>
-      </View>
-
-      {/* WhatsApp confirmation note */}
-      <View style={[styles.whatsappCard, { backgroundColor: "#E8F5EB", borderColor: "#25D366" }]}>
-        <View style={[styles.whatsappIcon, { backgroundColor: "#25D366" }]}>
-          <Feather name="message-circle" size={18} color="#fff" />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.whatsappTitle, { color: "#1A6B35" }]}>Confirmation sent via WhatsApp</Text>
-          <Text style={[styles.whatsappSub, { color: colors.mutedForeground }]}>
-            Booking details and QR code have been sent to your WhatsApp number
-          </Text>
-        </View>
-      </View>
-
-      {/* Provider & Appointment card */}
-      <View style={[styles.apptCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <Text style={[styles.apptLabel, { color: colors.mutedForeground }]}>SERVICE PROVIDER</Text>
-        <View style={styles.apptProviderRow}>
-          <View style={[styles.apptAvatar, { backgroundColor: colors.primaryLight }]}>
-            <Feather name="tool" size={20} color={colors.primary} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.apptProviderName, { color: colors.foreground }]}>{flow.provider?.name}</Text>
-            <View style={styles.ratingRow}>
-              <Feather name="star" size={12} color={colors.accent} />
-              <Text style={[styles.ratingText, { color: colors.foreground }]}>{flow.provider?.rating}</Text>
-              <Text style={[styles.ratingAddr, { color: colors.mutedForeground }]}>• {flow.provider?.address}</Text>
-            </View>
-          </View>
-        </View>
-
-        <View style={[styles.apptDivider, { backgroundColor: colors.border }]} />
-
-        <View style={styles.apptDateRow}>
-          <View style={[styles.apptDateIcon, { backgroundColor: colors.primaryLight }]}>
-            <Feather name="calendar" size={18} color={colors.primary} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.apptDateLabel, { color: colors.mutedForeground }]}>Appointment</Text>
-            <Text style={[styles.apptDateText, { color: colors.foreground }]}>{flow.slot}</Text>
-          </View>
-        </View>
-      </View>
-
-      {/* QR Code */}
-      <View style={[styles.qrSection, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <Text style={[styles.qrTitle, { color: colors.foreground }]}>Your QR Code</Text>
-        <Text style={[styles.qrSub, { color: colors.mutedForeground }]}>
-          Show this to the service provider when you arrive
-        </Text>
-        <View style={[styles.qrBox, { borderColor: colors.border, backgroundColor: colors.background }]}>
-          <View style={[styles.qrCorner1, { borderColor: colors.primary }]} />
-          <View style={[styles.qrCorner2, { borderColor: colors.primary }]} />
-          <View style={[styles.qrCorner3, { borderColor: colors.primary }]} />
-          <View style={[styles.qrCorner4, { borderColor: colors.primary }]} />
-          <View style={styles.qrInner}>
-            <View style={[styles.qrGrid, { borderColor: colors.border }]}>
-              {Array.from({ length: 25 }).map((_, i) => (
-                <View
-                  key={i}
-                  style={[
-                    styles.qrCell,
-                    {
-                      backgroundColor: (i + Math.floor(i / 5)) % 3 === 0 ? colors.primary : "transparent",
-                    },
-                  ]}
-                />
-              ))}
-            </View>
-            <Text style={[styles.qrId, { color: colors.primary }]}>{bookingId}</Text>
-          </View>
-        </View>
-        <Text style={[styles.qrNote, { color: colors.mutedForeground }]}>
-          Single-use code • Auto-invalidated after scan
-        </Text>
-      </View>
-
-      {/* Status */}
-      <View style={[styles.statusCard, { backgroundColor: colors.warningLight, borderColor: colors.warning }]}>
-        <Feather name="clock" size={18} color={colors.warning} />
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.statusTitle, { color: colors.warning }]}>Awaiting Provider Acceptance</Text>
-          <Text style={[styles.statusText, { color: colors.mutedForeground }]}>
-            The provider will accept or decline your booking. You'll be notified immediately.
-          </Text>
-        </View>
-      </View>
-
-      {/* Booking Summary */}
-      <View style={[styles.summaryCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <Text style={[styles.summaryTitle, { color: colors.foreground }]}>Booking Summary</Text>
-        {[
-          { label: "Vehicle", value: `${flow.vehicle?.brand} ${flow.vehicle?.model} ${flow.vehicle?.year}` },
-          { label: "Service", value: "Engine Oil Change" },
-          { label: "Oil", value: `${flow.oil?.brand ?? ""} ${flow.oil?.grade ?? ""}` },
-          {
-            label: "Add-ons",
-            value: flow.addons.length > 0 ? flow.addons.map((a) => a.name).join(", ") : "None",
-          },
-          { label: "Total", value: formatPrice(totalAmount), bold: true },
-        ].map((item) => (
-          <View key={item.label} style={[styles.summaryRow, { borderBottomColor: colors.border }]}>
-            <Text style={[styles.summaryLabel, { color: colors.mutedForeground }]}>{item.label}</Text>
-            <Text
-              style={[
-                styles.summaryValue,
-                { color: item.bold ? colors.primary : colors.foreground },
-                item.bold && { fontFamily: "Inter_700Bold" },
-              ]}
-              numberOfLines={2}
-            >
-              {item.value}
-            </Text>
-          </View>
-        ))}
-      </View>
-
-      {/* Actions */}
-      <View style={{ paddingHorizontal: 20, gap: 12 }}>
+    <View style={[styles.root, { backgroundColor: "#F5F7FA" }]}>
+      {/* Back-to-home header (top-left) */}
+      <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
         <TouchableOpacity
-          style={[styles.trackBtn, { backgroundColor: colors.primary }]}
-          onPress={() => router.replace(`/booking/${bookingId}` as any)}
-        >
-          <Feather name="eye" size={18} color="#fff" />
-          <Text style={styles.trackBtnText}>Track Booking</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.homeBtn, { backgroundColor: colors.muted }]}
+          style={[styles.backBtn, { backgroundColor: "#fff" }]}
           onPress={() => router.replace("/(tabs)")}
         >
-          <Text style={[styles.homeBtnText, { color: colors.foreground }]}>Back to Home</Text>
+          <Feather name="arrow-left" size={18} color="#333" />
         </TouchableOpacity>
       </View>
-    </ScrollView>
+
+      {/* Center card */}
+      <View style={styles.centerWrapper}>
+        <View style={[styles.card, { backgroundColor: "#fff" }]}>
+          {/* Check badge */}
+          <Animated.View
+            style={[
+              styles.checkWrapper,
+              { transform: [{ scale: scaleAnim }], opacity: fadeAnim },
+            ]}
+          >
+            {/* Sparkle dots */}
+            <View style={[styles.sparkle, styles.sparkleTopLeft, { backgroundColor: colors.accent }]} />
+            <View style={[styles.sparkle, styles.sparkleTopRight, { backgroundColor: "#F87171" }]} />
+            <View style={[styles.sparkle, styles.sparkleBottomLeft, { backgroundColor: "#60A5FA" }]} />
+            <View style={[styles.sparkle, styles.sparkleBottomRight, { backgroundColor: colors.accent }]} />
+
+            <View style={[styles.checkCircle, { backgroundColor: colors.primary }]}>
+              <Feather name="check" size={42} color="#fff" strokeWidth={3} />
+            </View>
+          </Animated.View>
+
+          <Animated.View style={{ opacity: fadeAnim, alignItems: "center", gap: 6, width: "100%" }}>
+            <Text style={[styles.confirmedTitle, { color: "#1A1A1A" }]}>Booking Confirmed!</Text>
+            <Text style={[styles.confirmedSub, { color: "#6B7280" }]}>Your appointment is set!</Text>
+
+            {/* Provider + time card */}
+            <View style={[styles.apptRow, { backgroundColor: "#F9FAFB", borderColor: "#E5E7EB" }]}>
+              <View style={[styles.apptIconCircle, { backgroundColor: "#1A1A1A" }]}>
+                <Feather name="tool" size={18} color="#fff" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.apptName}>{flow.provider?.name}</Text>
+                <Text style={styles.apptTime}>{flow.slot}</Text>
+              </View>
+            </View>
+
+            {/* WhatsApp row */}
+            <View style={[styles.waRow, { backgroundColor: "#F0FDF4", borderColor: "#BBF7D0" }]}>
+              <View style={[styles.waIcon, { backgroundColor: "#25D366" }]}>
+                <Feather name="message-circle" size={16} color="#fff" />
+              </View>
+              <Text style={[styles.waText, { color: "#15803D" }]}>Confirmation sent via WhatsApp</Text>
+            </View>
+
+            {/* Action buttons */}
+            <View style={styles.btnRow}>
+              <TouchableOpacity
+                style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
+                onPress={() => router.replace(`/booking/${bookingId}` as any)}
+                activeOpacity={0.85}
+              >
+                <Text style={styles.primaryBtnText}>View Booking</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.secondaryBtn, { backgroundColor: colors.primary }]}
+                onPress={handleGetDirections}
+                activeOpacity={0.85}
+              >
+                <Text style={styles.secondaryBtnText}>Get Directions</Text>
+              </TouchableOpacity>
+            </View>
+          </Animated.View>
+        </View>
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  loadingScreen: { flex: 1, alignItems: "center", justifyContent: "center", gap: 16 },
-  loadingCircle: { width: 90, height: 90, borderRadius: 45, alignItems: "center", justifyContent: "center" },
+
+  // Loading
+  loadingContent: { flex: 1, alignItems: "center", justifyContent: "center", gap: 18 },
+  loadingRing: { width: 100, height: 100, borderRadius: 50, borderWidth: 3, alignItems: "center", justifyContent: "center" },
+  loadingInner: { width: 80, height: 80, borderRadius: 40, alignItems: "center", justifyContent: "center" },
   loadingTitle: { fontSize: 19, fontFamily: "Inter_600SemiBold" },
   loadingSub: { fontSize: 14, fontFamily: "Inter_400Regular" },
 
-  successHero: {
-    alignItems: "center",
-    paddingBottom: 36,
-    paddingHorizontal: 24,
-    gap: 10,
+  // Top bar
+  topBar: { paddingHorizontal: 20, paddingBottom: 8 },
+  backBtn: {
+    width: 40, height: 40, borderRadius: 20,
+    alignItems: "center", justifyContent: "center",
+    shadowColor: "#000", shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.08, shadowRadius: 4, elevation: 2,
   },
-  successCircle: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 8,
-  },
-  successTitle: { fontSize: 28, fontFamily: "Inter_700Bold", color: "#fff" },
-  successSub: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.85)", textAlign: "center" },
-  idBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 10,
-    marginTop: 4,
-  },
-  idText: { fontSize: 15, fontFamily: "Inter_700Bold", color: "#fff", letterSpacing: 0.5 },
 
-  whatsappCard: {
-    marginHorizontal: 20,
-    marginTop: 16,
+  // Center layout
+  centerWrapper: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 24, paddingBottom: 40 },
+  card: {
+    width: "100%",
+    borderRadius: 24,
+    padding: 28,
+    alignItems: "center",
+    gap: 20,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 20,
+    elevation: 6,
+  },
+
+  // Check animation
+  checkWrapper: { position: "relative", width: 96, height: 96, alignItems: "center", justifyContent: "center", marginBottom: 4 },
+  checkCircle: { width: 88, height: 88, borderRadius: 44, alignItems: "center", justifyContent: "center" },
+  sparkle: { position: "absolute", width: 10, height: 10, borderRadius: 5 },
+  sparkleTopLeft: { top: 4, left: 2 },
+  sparkleTopRight: { top: 0, right: 6 },
+  sparkleBottomLeft: { bottom: 4, left: 6 },
+  sparkleBottomRight: { bottom: 0, right: 2 },
+
+  // Text
+  confirmedTitle: { fontSize: 26, fontFamily: "Inter_700Bold", textAlign: "center" },
+  confirmedSub: { fontSize: 15, fontFamily: "Inter_400Regular", textAlign: "center" },
+
+  // Appointment row
+  apptRow: {
+    width: "100%",
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: 14,
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
-    marginBottom: 4,
   },
-  whatsappIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  whatsappTitle: { fontSize: 13, fontFamily: "Inter_700Bold", marginBottom: 3 },
-  whatsappSub: { fontSize: 12, fontFamily: "Inter_400Regular", lineHeight: 17 },
+  apptIconCircle: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  apptName: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#1A1A1A" },
+  apptTime: { fontSize: 13, fontFamily: "Inter_400Regular", color: "#6B7280", marginTop: 3 },
 
-  apptCard: {
-    marginHorizontal: 20,
-    marginTop: 12,
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 1,
-    gap: 12,
-  },
-  apptLabel: { fontSize: 10, fontFamily: "Inter_700Bold", letterSpacing: 1 },
-  apptProviderRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  apptAvatar: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
-  apptProviderName: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
-  ratingRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 3, flexWrap: "wrap" },
-  ratingText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
-  ratingAddr: { fontSize: 12, fontFamily: "Inter_400Regular", flex: 1 },
-  apptDivider: { height: 1 },
-  apptDateRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  apptDateIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-  apptDateLabel: { fontSize: 11, fontFamily: "Inter_400Regular" },
-  apptDateText: { fontSize: 14, fontFamily: "Inter_600SemiBold", marginTop: 2 },
-
-  qrSection: {
-    marginHorizontal: 20,
-    marginTop: 12,
-    borderRadius: 18,
-    padding: 20,
+  // WhatsApp
+  waRow: {
+    width: "100%",
+    flexDirection: "row",
     alignItems: "center",
     gap: 10,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
     borderWidth: 1,
   },
-  qrTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
-  qrSub: { fontSize: 12, fontFamily: "Inter_400Regular", textAlign: "center" },
-  qrBox: {
-    width: 200,
-    height: 200,
-    borderRadius: 16,
-    borderWidth: 2,
-    alignItems: "center",
-    justifyContent: "center",
-    position: "relative",
-    padding: 16,
-  },
-  qrCorner1: { position: "absolute", top: -2, left: -2, width: 24, height: 24, borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 8 },
-  qrCorner2: { position: "absolute", top: -2, right: -2, width: 24, height: 24, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 8 },
-  qrCorner3: { position: "absolute", bottom: -2, left: -2, width: 24, height: 24, borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: 8 },
-  qrCorner4: { position: "absolute", bottom: -2, right: -2, width: 24, height: 24, borderBottomWidth: 4, borderRightWidth: 4, borderBottomRightRadius: 8 },
-  qrInner: { alignItems: "center", gap: 10 },
-  qrGrid: { width: 120, height: 120, flexDirection: "row", flexWrap: "wrap", borderWidth: 1 },
-  qrCell: { width: "20%", height: "20%" },
-  qrId: { fontSize: 13, fontFamily: "Inter_700Bold", letterSpacing: 1 },
-  qrNote: { fontSize: 11, fontFamily: "Inter_400Regular", textAlign: "center" },
+  waIcon: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
+  waText: { fontSize: 13, fontFamily: "Inter_500Medium", flex: 1 },
 
-  statusCard: {
-    marginHorizontal: 20,
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 12,
-    padding: 14,
-    borderRadius: 14,
-    borderWidth: 1,
-    marginTop: 12,
-  },
-  statusTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", marginBottom: 4 },
-  statusText: { fontSize: 12, fontFamily: "Inter_400Regular", lineHeight: 18 },
-
-  summaryCard: {
-    marginHorizontal: 20,
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 1,
-    marginTop: 12,
-    marginBottom: 20,
-  },
-  summaryTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold", marginBottom: 12 },
-  summaryRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    gap: 16,
-  },
-  summaryLabel: { fontSize: 13, fontFamily: "Inter_400Regular" },
-  summaryValue: { fontSize: 13, fontFamily: "Inter_500Medium", flex: 1, textAlign: "right" },
-
-  trackBtn: {
-    height: 54,
-    borderRadius: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-  },
-  trackBtnText: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#fff" },
-  homeBtn: {
+  // Buttons
+  btnRow: { flexDirection: "row", gap: 10, width: "100%" },
+  primaryBtn: {
+    flex: 1,
     height: 50,
-    borderRadius: 14,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
   },
-  homeBtnText: { fontSize: 15, fontFamily: "Inter_500Medium" },
+  primaryBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
+  secondaryBtn: {
+    flex: 1,
+    height: 50,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  secondaryBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
 });
