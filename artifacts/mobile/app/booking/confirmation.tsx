@@ -25,6 +25,12 @@ export default function ConfirmationScreen() {
 
   const [bookingId, setBookingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // Snapshot of flow data saved before resetFlow() wipes it
+  const [providerName, setProviderName] = useState<string>("");
+  const [providerAddress, setProviderAddress] = useState<string>("");
+  const [providerLat, setProviderLat] = useState<number>(0);
+  const [providerLng, setProviderLng] = useState<number>(0);
+  const [appointmentSlot, setAppointmentSlot] = useState<string>("");
 
   // Animate check circle on success
   const scaleAnim = React.useRef(new Animated.Value(0)).current;
@@ -52,6 +58,14 @@ export default function ConfirmationScreen() {
   const submitBooking = async () => {
     if (!flow.vehicle || !flow.oil || !flow.provider || !flow.slot) return;
     setLoading(true);
+
+    // Snapshot display data NOW before resetFlow() clears everything
+    const snapProviderName = flow.provider.name;
+    const snapProviderAddress = flow.provider.address;
+    const snapProviderLat = flow.provider.lat;
+    const snapProviderLng = flow.provider.lng;
+    const snapSlot = flow.slot;
+
     await new Promise((r) => setTimeout(r, 900));
     const booking = await addBooking({
       vehicleId: flow.vehicle.id,
@@ -65,6 +79,13 @@ export default function ConfirmationScreen() {
       slot: flow.slot,
       totalAmount,
     });
+
+    // Save snapshots into state, then reset flow
+    setProviderName(snapProviderName);
+    setProviderAddress(snapProviderAddress);
+    setProviderLat(snapProviderLat);
+    setProviderLng(snapProviderLng);
+    setAppointmentSlot(snapSlot);
     setBookingId(booking.id);
     setLoading(false);
     resetFlow();
@@ -78,9 +99,12 @@ export default function ConfirmationScreen() {
   };
 
   const handleGetDirections = () => {
-    if (!flow.provider) return;
-    const query = encodeURIComponent(`${flow.provider.name}, ${flow.provider.address}`);
-    Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${query}`);
+    if (providerLat && providerLng) {
+      Linking.openURL(`https://maps.google.com/?q=${providerLat},${providerLng}`);
+    } else {
+      const query = encodeURIComponent(`${providerName}, ${providerAddress}`);
+      Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${query}`);
+    }
   };
 
   // ── Loading state ──────────────────────────────────────────────────────────
@@ -144,8 +168,8 @@ export default function ConfirmationScreen() {
                 <Feather name="tool" size={18} color="#fff" />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.apptName}>{flow.provider?.name}</Text>
-                <Text style={styles.apptTime}>{flow.slot}</Text>
+                <Text style={styles.apptName}>{providerName}</Text>
+                <Text style={styles.apptTime}>{appointmentSlot}</Text>
               </View>
             </View>
 

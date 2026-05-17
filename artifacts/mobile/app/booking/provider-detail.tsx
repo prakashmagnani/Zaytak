@@ -23,10 +23,13 @@ export default function ProviderDetailScreen() {
     api.getAddons().then((a) => setApiAddons(a.map((x: any) => ({ id: x.id, name: x.name, price: x.price })))).catch(() => {});
   }, []);
 
-  if (!provider || !oil) {
-    router.replace("/booking/providers");
-    return null;
-  }
+  useEffect(() => {
+    if (!provider || !oil) {
+      router.replace("/booking/providers");
+    }
+  }, [provider, oil]);
+
+  if (!provider || !oil) return null;
 
   const isAddonSelected = (id: string) => addons.some((a) => a.id === id);
 
