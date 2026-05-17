@@ -20,12 +20,12 @@ export default function AuthScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const [phone, setPhone] = useState("");
-  const [countryCode] = useState("+966");
+  const [countryCode] = useState("+964");
   const [error, setError] = useState("");
 
   const handleContinue = () => {
     const digits = phone.replace(/\D/g, "");
-    if (digits.length < 9) {
+    if (digits.length < 10) {
       setError("Please enter a valid mobile number");
       return;
     }
@@ -68,13 +68,13 @@ export default function AuthScreen() {
 
           <View style={[styles.phoneRow, { borderColor: error ? colors.destructive : colors.input, backgroundColor: colors.card }]}>
             <View style={[styles.countryCode, { borderRightColor: colors.border }]}>
-              <Text style={[styles.countryFlag]}>🇸🇦</Text>
+              <Text style={[styles.countryFlag]}>🇮🇶</Text>
               <Text style={[styles.codeText, { color: colors.foreground }]}>{countryCode}</Text>
               <Feather name="chevron-down" size={14} color={colors.mutedForeground} />
             </View>
             <TextInput
               style={[styles.phoneInput, { color: colors.foreground }]}
-              placeholder="5X XXX XXXX"
+              placeholder="07X XXX XXXX"
               placeholderTextColor={colors.mutedForeground}
               keyboardType="phone-pad"
               value={phone}
@@ -82,7 +82,7 @@ export default function AuthScreen() {
                 setPhone(t);
                 if (error) setError("");
               }}
-              maxLength={10}
+              maxLength={11}
               returnKeyType="done"
               onSubmitEditing={handleContinue}
             />
@@ -95,7 +95,7 @@ export default function AuthScreen() {
           <TouchableOpacity
             style={[
               styles.continueBtn,
-              { backgroundColor: phone.replace(/\D/g, "").length >= 9 ? colors.primary : colors.muted },
+              { backgroundColor: phone.replace(/\D/g, "").length >= 10 ? colors.primary : colors.muted },
             ]}
             onPress={handleContinue}
             activeOpacity={0.85}
@@ -103,7 +103,7 @@ export default function AuthScreen() {
             <Text
               style={[
                 styles.continueBtnText,
-                { color: phone.replace(/\D/g, "").length >= 9 ? colors.primaryForeground : colors.mutedForeground },
+                { color: phone.replace(/\D/g, "").length >= 10 ? colors.primaryForeground : colors.mutedForeground },
               ]}
             >
               Send OTP
@@ -111,7 +111,7 @@ export default function AuthScreen() {
             <Feather
               name="arrow-right"
               size={18}
-              color={phone.replace(/\D/g, "").length >= 9 ? colors.primaryForeground : colors.mutedForeground}
+              color={phone.replace(/\D/g, "").length >= 10 ? colors.primaryForeground : colors.mutedForeground}
             />
           </TouchableOpacity>
 

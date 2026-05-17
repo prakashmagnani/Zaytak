@@ -1,10 +1,13 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { BookingRequest, BookingStatus, MOCK_BOOKINGS, PROVIDER_PROFILE } from '../data/mockData';
+import { BookingRequest, BookingStatus, CurrencyOption, MOCK_BOOKINGS, PROVIDER_PROFILE } from '../data/mockData';
 
 interface ProviderContextType {
   isLoggedIn: boolean;
   providerProfile: typeof PROVIDER_PROFILE;
   bookings: BookingRequest[];
+  currency: CurrencyOption;
+  setCurrency: (c: CurrencyOption) => void;
+  formatPrice: (amount: number) => string;
   login: (phone: string, otp: string) => boolean;
   logout: () => void;
   acceptBooking: (id: string) => void;
@@ -18,10 +21,20 @@ const ProviderContext = createContext<ProviderContextType | null>(null);
 
 const STORAGE_KEY = 'zaytak_provider_bookings';
 const AUTH_KEY = 'zaytak_provider_auth';
+const CURRENCY_KEY = 'zaytak_currency';
+
+const CURRENCY_SYMBOLS: Record<CurrencyOption, string> = {
+  IQD: 'IQD',
+  USD: '$',
+  SAR: 'SAR',
+  KWD: 'KWD',
+  EUR: '€',
+};
 
 export function ProviderProvider({ children }: { children: ReactNode }) {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [bookings, setBookings] = useState<BookingRequest[]>([]);
+  const [currency, setCurrencyState] = useState<CurrencyOption>('IQD');
 
   useEffect(() => {
     const auth = localStorage.getItem(AUTH_KEY);
@@ -33,11 +46,27 @@ export function ProviderProvider({ children }: { children: ReactNode }) {
     } else {
       setBookings(MOCK_BOOKINGS);
     }
+
+    const savedCurrency = localStorage.getItem(CURRENCY_KEY) as CurrencyOption | null;
+    if (savedCurrency && CURRENCY_SYMBOLS[savedCurrency]) {
+      setCurrencyState(savedCurrency);
+    }
   }, []);
 
   const saveBookings = (b: BookingRequest[]) => {
     setBookings(b);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(b));
+  };
+
+  const setCurrency = (c: CurrencyOption) => {
+    setCurrencyState(c);
+    localStorage.setItem(CURRENCY_KEY, c);
+  };
+
+  const formatPrice = (amount: number): string => {
+    const symbol = CURRENCY_SYMBOLS[currency] ?? 'IQD';
+    const formatted = amount.toLocaleString('en-US');
+    return `${symbol} ${formatted}`;
   };
 
   const login = (phone: string, otp: string): boolean => {
@@ -73,6 +102,7 @@ export function ProviderProvider({ children }: { children: ReactNode }) {
   return (
     <ProviderContext.Provider value={{
       isLoggedIn, providerProfile: PROVIDER_PROFILE, bookings,
+      currency, setCurrency, formatPrice,
       login, logout, acceptBooking, rejectBooking, startJob, completeJob, proposeSubstitute,
     }}>
       {children}

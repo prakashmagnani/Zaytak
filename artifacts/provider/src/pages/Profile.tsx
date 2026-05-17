@@ -1,7 +1,7 @@
 import { useProvider } from '../context/ProviderContext';
 
 export default function Profile() {
-  const { providerProfile, bookings, logout } = useProvider();
+  const { providerProfile, bookings, logout, formatPrice } = useProvider();
 
   const completed = bookings.filter(b => b.status === 'Completed');
   const totalEarnings = completed.reduce((s, b) => s + b.totalPrice, 0);
@@ -44,7 +44,7 @@ export default function Profile() {
       <div className="grid grid-cols-2 gap-4">
         <div className="bg-white rounded-2xl border border-border p-4">
           <div className="text-xs text-muted-foreground">Session Earnings</div>
-          <div className="text-2xl font-bold text-[#1A6B35] mt-1">SAR {totalEarnings}</div>
+          <div className="text-2xl font-bold text-[#1A6B35] mt-1">{formatPrice(totalEarnings)}</div>
         </div>
         <div className="bg-white rounded-2xl border border-border p-4">
           <div className="text-xs text-muted-foreground">Jobs This Session</div>

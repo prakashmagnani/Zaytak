@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import StatusBadge from "../../components/StatusBadge";
 import { useApp } from "../../context/AppContext";
 import { useColors } from "../../hooks/useColors";
+import { useCurrency } from "../../hooks/useCurrency";
 
 const STEPS: Array<{ status: string; label: string; icon: string }> = [
   { status: "Pending", label: "Booking Submitted", icon: "send" },
@@ -22,6 +23,7 @@ export default function BookingDetailScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { bookings, setPaymentMethod, approveSubstitute, updateBookingStatus } = useApp();
+  const { formatPrice } = useCurrency();
   const [paymentLoading, setPaymentLoading] = useState(false);
 
   const booking = bookings.find((b) => b.id === id);
@@ -42,7 +44,7 @@ export default function BookingDetailScreen() {
   const isRejected = booking.status === "Rejected";
 
   const handlePayment = (method: "Cash" | "Card") => {
-    Alert.alert("Confirm Payment", `Pay SAR ${booking.totalAmount} by ${method}?`, [
+    Alert.alert("Confirm Payment", `Pay ${formatPrice(booking.totalAmount)} by ${method}?`, [
       { text: "Cancel", style: "cancel" },
       {
         text: "Confirm",
@@ -60,7 +62,7 @@ export default function BookingDetailScreen() {
   const handleApproveSubstitute = () => {
     Alert.alert(
       "Approve Oil Substitution",
-      `Approve changing to ${booking.substituteOil?.brand} ${booking.substituteOil?.grade}? New price: SAR ${booking.substituteOil?.price}`,
+      `Approve changing to ${booking.substituteOil?.brand} ${booking.substituteOil?.grade}? New price: ${formatPrice(booking.substituteOil?.price ?? 0)}`,
       [
         { text: "Decline", style: "destructive" },
         {
@@ -113,13 +115,13 @@ export default function BookingDetailScreen() {
               <View style={[styles.substituteCol, { backgroundColor: colors.rejectedLight, borderRadius: 10, padding: 10 }]}>
                 <Text style={[styles.subLabel, { color: colors.mutedForeground }]}>Original</Text>
                 <Text style={[styles.subValue, { color: colors.foreground }]}>{booking.oilBrand} {booking.oilGrade}</Text>
-                <Text style={[styles.subPrice, { color: colors.primary }]}>SAR {booking.oilPrice}</Text>
+                <Text style={[styles.subPrice, { color: colors.primary }]}>{formatPrice(booking.oilPrice)}</Text>
               </View>
               <Feather name="arrow-right" size={18} color={colors.warning} />
               <View style={[styles.substituteCol, { backgroundColor: colors.successLight, borderRadius: 10, padding: 10, flex: 1 }]}>
                 <Text style={[styles.subLabel, { color: colors.mutedForeground }]}>Proposed</Text>
                 <Text style={[styles.subValue, { color: colors.foreground }]}>{booking.substituteOil.brand} {booking.substituteOil.grade}</Text>
-                <Text style={[styles.subPrice, { color: colors.primary }]}>SAR {booking.substituteOil.price}</Text>
+                <Text style={[styles.subPrice, { color: colors.primary }]}>{formatPrice(booking.substituteOil.price)}</Text>
               </View>
             </View>
             <TouchableOpacity
@@ -139,7 +141,7 @@ export default function BookingDetailScreen() {
               Select Payment Method
             </Text>
             <Text style={[styles.paymentSub, { color: colors.mutedForeground }]}>
-              Required before service can begin. Total: SAR {booking.totalAmount}
+              Required before service can begin. Total: {formatPrice(booking.totalAmount)}
             </Text>
             <View style={styles.paymentBtns}>
               <TouchableOpacity
@@ -251,7 +253,7 @@ export default function BookingDetailScreen() {
             { label: "Provider", value: booking.provider.name },
             { label: "Appointment", value: booking.slot },
             { label: "Add-ons", value: booking.addons.length > 0 ? booking.addons.map((a) => a.name).join(", ") : "None" },
-            { label: "Total", value: `SAR ${booking.totalAmount}`, highlight: true },
+            { label: "Total", value: formatPrice(booking.totalAmount), highlight: true },
             ...(booking.paymentMethod ? [{ label: "Payment", value: booking.paymentMethod }] : []),
           ].map((item) => (
             <View key={item.label} style={[styles.detailRow, { borderBottomColor: colors.border }]}>

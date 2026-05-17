@@ -3,6 +3,7 @@ import React from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Provider } from "../context/BookingFlowContext";
 import { useColors } from "../hooks/useColors";
+import { useCurrency } from "../hooks/useCurrency";
 
 interface Props {
   provider: Provider;
@@ -19,6 +20,7 @@ const PROVIDER_COLORS = [
 
 export default function ProviderCard({ provider, oilPrice, onPress }: Props) {
   const colors = useColors();
+  const { formatPrice } = useCurrency();
   const total = (oilPrice ?? 0) + provider.basePrice;
   const colorIdx = provider.id.charCodeAt(provider.id.length - 1) % PROVIDER_COLORS.length;
   const pColor = PROVIDER_COLORS[colorIdx];
@@ -90,7 +92,7 @@ export default function ProviderCard({ provider, oilPrice, onPress }: Props) {
       <View style={[styles.footer, { borderTopColor: colors.border }]}>
         <View>
           <Text style={[styles.priceLabel, { color: colors.mutedForeground }]}>Estimated total</Text>
-          <Text style={[styles.price, { color: colors.primary }]}>SAR {total}</Text>
+          <Text style={[styles.price, { color: colors.primary }]}>{formatPrice(total)}</Text>
         </View>
         <TouchableOpacity
           style={[styles.viewBtn, { backgroundColor: colors.primary }]}

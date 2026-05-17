@@ -4,6 +4,7 @@ import React from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Booking } from "../context/AppContext";
 import { useColors } from "../hooks/useColors";
+import { useCurrency } from "../hooks/useCurrency";
 
 interface Props {
   booking: Booking;
@@ -19,6 +20,7 @@ const STATUS_CONFIG = {
 
 export default function BookingCard({ booking }: Props) {
   const colors = useColors();
+  const { formatPrice } = useCurrency();
   const cfg = STATUS_CONFIG[booking.status];
   const date = new Date(booking.createdAt);
   const dateStr = date.toLocaleDateString("en-US", {
@@ -70,7 +72,7 @@ export default function BookingCard({ booking }: Props) {
       </View>
 
       <View style={styles.footer}>
-        <Text style={[styles.amount, { color: colors.primary }]}>SAR {booking.totalAmount}</Text>
+        <Text style={[styles.amount, { color: colors.primary }]}>{formatPrice(booking.totalAmount)}</Text>
         <View style={styles.arrowBtn}>
           <Text style={[styles.viewText, { color: colors.primary }]}>View details</Text>
           <Feather name="chevron-right" size={16} color={colors.primary} />

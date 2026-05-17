@@ -13,7 +13,7 @@ const STATUS_STYLES: Record<string, string> = {
 export default function BookingDetail() {
   const [, params] = useRoute('/booking/:id');
   const [, navigate] = useLocation();
-  const { bookings, acceptBooking, rejectBooking, startJob, completeJob, proposeSubstitute } = useProvider();
+  const { bookings, acceptBooking, rejectBooking, startJob, completeJob, proposeSubstitute, formatPrice } = useProvider();
 
   const booking = bookings.find(b => b.id === params?.id);
 
@@ -85,7 +85,7 @@ export default function BookingDetail() {
       {/* Pricing */}
       <div className="bg-white rounded-2xl border border-border p-5">
         <h3 className="font-semibold text-sm text-foreground mb-3">Payment</h3>
-        <InfoRow label="Total" value={`SAR ${booking.totalPrice}`} />
+        <InfoRow label="Total" value={formatPrice(booking.totalPrice)} />
         {booking.paymentMethod && <InfoRow label="Method" value={booking.paymentMethod} />}
       </div>
 

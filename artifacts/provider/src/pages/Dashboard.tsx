@@ -13,7 +13,7 @@ function StatCard({ label, value, sub, color }: { label: string; value: string |
 }
 
 export default function Dashboard() {
-  const { bookings, providerProfile } = useProvider();
+  const { bookings, providerProfile, formatPrice } = useProvider();
 
   const today = new Date().toISOString().split('T')[0];
   const pending = bookings.filter(b => b.status === 'Pending');
@@ -57,7 +57,7 @@ export default function Dashboard() {
         <StatCard label="New Requests" value={pending.length} sub="Awaiting response" color="text-amber-600" />
         <StatCard label="Active Jobs" value={active.length} sub="In progress now" color="text-blue-600" />
         <StatCard label="Done Today" value={completedToday.length} sub="Completed jobs" color="text-green-600" />
-        <StatCard label="Total Earnings" value={`SAR ${totalEarnings}`} sub="All completed" color="text-purple-600" />
+        <StatCard label="Total Earnings" value={formatPrice(totalEarnings)} sub="All completed" color="text-purple-600" />
       </div>
 
       {/* Quick Actions */}

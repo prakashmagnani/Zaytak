@@ -7,9 +7,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "../../context/AppContext";
 import { useBookingFlow } from "../../context/BookingFlowContext";
 import { useColors } from "../../hooks/useColors";
+import { useCurrency } from "../../hooks/useCurrency";
 
 export default function ConfirmationScreen() {
   const colors = useColors();
+  const { formatPrice } = useCurrency();
   const insets = useSafeAreaInsets();
   const { flow, totalAmount, resetFlow } = useBookingFlow();
   const { addBooking } = useApp();
@@ -185,7 +187,7 @@ export default function ConfirmationScreen() {
             label: "Add-ons",
             value: flow.addons.length > 0 ? flow.addons.map((a) => a.name).join(", ") : "None",
           },
-          { label: "Total", value: `SAR ${totalAmount}`, bold: true },
+          { label: "Total", value: formatPrice(totalAmount), bold: true },
         ].map((item) => (
           <View key={item.label} style={[styles.summaryRow, { borderBottomColor: colors.border }]}>
             <Text style={[styles.summaryLabel, { color: colors.mutedForeground }]}>{item.label}</Text>

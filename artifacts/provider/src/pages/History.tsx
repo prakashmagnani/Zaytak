@@ -3,7 +3,7 @@ import { useProvider } from '../context/ProviderContext';
 import BookingCard from '../components/BookingCard';
 
 export default function History() {
-  const { bookings } = useProvider();
+  const { bookings, formatPrice } = useProvider();
   const [filter, setFilter] = useState<'all' | 'completed' | 'rejected'>('all');
 
   const history = bookings.filter(b =>
@@ -22,7 +22,7 @@ export default function History() {
       <div>
         <h2 className="text-lg font-bold text-foreground">History</h2>
         <p className="text-sm text-muted-foreground mt-0.5">
-          {history.filter(b => b.status === 'Completed').length} completed · SAR {totalEarnings} earned
+          {history.filter(b => b.status === 'Completed').length} completed · {formatPrice(totalEarnings)} earned
         </p>
       </div>
 

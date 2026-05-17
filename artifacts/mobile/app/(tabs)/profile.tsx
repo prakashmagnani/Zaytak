@@ -125,7 +125,7 @@ export default function ProfileScreen() {
         {[
           { key: "name", label: "Full Name", value: name, onChange: (t: string) => { setName(t); setError(""); setSaved(false); }, placeholder: "Your full name", required: true, keyboard: "default" as const },
           { key: "address", label: "Address", value: address, onChange: (t: string) => { setAddress(t); setSaved(false); }, placeholder: "Your address (optional)", keyboard: "default" as const },
-          { key: "phone", label: "Secondary Phone", value: secondaryPhone, onChange: (t: string) => { setSecondaryPhone(t); setSaved(false); }, placeholder: "+966 5X XXX XXXX", keyboard: "phone-pad" as const },
+          { key: "phone", label: "Secondary Phone", value: secondaryPhone, onChange: (t: string) => { setSecondaryPhone(t); setSaved(false); }, placeholder: "+964 07X XXX XXXX", keyboard: "phone-pad" as const },
           { key: "landmark", label: "Landmark", value: landmark, onChange: (t: string) => { setLandmark(t); setSaved(false); }, placeholder: "Nearby landmark (optional)", keyboard: "default" as const },
         ].map((field) => (
           <View key={field.key} style={styles.field}>
@@ -205,7 +205,7 @@ export default function ProfileScreen() {
 
       {/* App version */}
       <View style={styles.appInfo}>
-        <Text style={[styles.appVersion, { color: colors.mutedForeground }]}>Zaytak v1.0.0 • Saudi Arabia</Text>
+        <Text style={[styles.appVersion, { color: colors.mutedForeground }]}>Zaytak v1.0.0 • Iraq</Text>
       </View>
 
       {/* Logout */}

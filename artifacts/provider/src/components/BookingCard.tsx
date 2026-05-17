@@ -1,5 +1,6 @@
 import { BookingRequest } from '../data/mockData';
 import { Link } from 'wouter';
+import { useProvider } from '../context/ProviderContext';
 
 function timeAgo(iso: string) {
   const diff = Date.now() - new Date(iso).getTime();
@@ -32,6 +33,8 @@ interface Props {
 }
 
 export default function BookingCard({ booking, compact }: Props) {
+  const { formatPrice } = useProvider();
+
   return (
     <Link
       href={`/booking/${booking.id}`}
@@ -48,7 +51,7 @@ export default function BookingCard({ booking, compact }: Props) {
           <div className="text-xs text-muted-foreground mt-0.5">{booking.id} · {timeAgo(booking.createdAt)}</div>
         </div>
         <div className="text-right shrink-0">
-          <div className="text-sm font-bold text-[#1A6B35]">SAR {booking.totalPrice}</div>
+          <div className="text-sm font-bold text-[#1A6B35]">{formatPrice(booking.totalPrice)}</div>
           {!compact && <div className="text-xs text-muted-foreground mt-0.5">{booking.scheduledDate}</div>}
         </div>
       </div>

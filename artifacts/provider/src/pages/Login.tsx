@@ -70,7 +70,7 @@ export default function Login() {
                 <label className="block text-sm font-medium text-foreground mb-1.5">Phone Number</label>
                 <div className="flex rounded-xl border border-border overflow-hidden focus-within:ring-2 focus-within:ring-[#1A6B35] focus-within:border-[#1A6B35] transition-all">
                   <div className="bg-muted px-4 flex items-center text-sm text-muted-foreground border-r border-border shrink-0">
-                    🇸🇦 +966
+                    🇮🇶 +964
                   </div>
                   <input
                     type="tel"
@@ -96,7 +96,7 @@ export default function Login() {
             <div className="space-y-5">
               <div>
                 <h2 className="text-xl font-bold text-foreground">Enter OTP</h2>
-                <p className="text-sm text-muted-foreground mt-1">Sent to +966{phone}</p>
+                <p className="text-sm text-muted-foreground mt-1">Sent to +964{phone}</p>
               </div>
 
               <div className="flex gap-2 justify-center">

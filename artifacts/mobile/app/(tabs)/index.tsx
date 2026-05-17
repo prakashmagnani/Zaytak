@@ -73,7 +73,7 @@ export default function HomeScreen() {
         <View style={styles.headerLeft}>
           <View style={styles.locationRow}>
             <Feather name="map-pin" size={13} color="rgba(255,255,255,0.75)" />
-            <Text style={styles.location}>Riyadh, KSA</Text>
+            <Text style={styles.location}>Baghdad, Iraq</Text>
           </View>
           <Text style={styles.greeting}>
             {firstName ? `Hi, ${firstName} 👋` : "Welcome to Zaytak"}

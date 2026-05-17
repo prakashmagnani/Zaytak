@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBookingFlow } from "../../context/BookingFlowContext";
 import { getRecommendedOil, OIL_BRANDS, OilGrade } from "../../data/mockData";
 import { useColors } from "../../hooks/useColors";
+import { useCurrency } from "../../hooks/useCurrency";
 
 const GRADE_TYPES = ["All", "Synthetic", "Semi-Synthetic", "Mineral"];
 
@@ -25,6 +26,7 @@ interface FlatOil {
 
 export default function OilSelectionScreen() {
   const colors = useColors();
+  const { formatPrice } = useCurrency();
   const insets = useSafeAreaInsets();
   const { flow, setOil } = useBookingFlow();
 
@@ -166,7 +168,7 @@ export default function OilSelectionScreen() {
           <View style={[styles.selectedBanner, { backgroundColor: colors.successLight, borderColor: colors.success }]}>
             <Feather name="check-circle" size={16} color={colors.success} />
             <Text style={[styles.selectedBannerText, { color: colors.success }]}>
-              Selected: {selectedOil.brandName} {selectedOil.grade.grade} — SAR {selectedOil.grade.price}
+              Selected: {selectedOil.brandName} {selectedOil.grade.grade} — {formatPrice(selectedOil.grade.price)}
             </Text>
           </View>
         )}
@@ -271,7 +273,7 @@ export default function OilSelectionScreen() {
                   </View>
                 </View>
                 <View style={styles.oilRight}>
-                  <Text style={[styles.oilPrice, { color: colors.primary }]}>SAR {oil.grade.price}</Text>
+                  <Text style={[styles.oilPrice, { color: colors.primary }]}>{formatPrice(oil.grade.price)}</Text>
                   <Text style={[styles.oilQty, { color: colors.mutedForeground }]}>{oil.grade.quantity}</Text>
                   {selected && (
                     <View style={[styles.selectedDot, { backgroundColor: colors.primary }]}>
@@ -290,7 +292,7 @@ export default function OilSelectionScreen() {
         {selectedOil && (
           <View style={styles.footerSummary}>
             <Text style={[styles.footerLabel, { color: colors.mutedForeground }]}>Oil cost</Text>
-            <Text style={[styles.footerPrice, { color: colors.primary }]}>SAR {selectedOil.grade.price}</Text>
+            <Text style={[styles.footerPrice, { color: colors.primary }]}>{formatPrice(selectedOil.grade.price)}</Text>
           </View>
         )}
         <TouchableOpacity
@@ -356,7 +358,7 @@ export default function OilSelectionScreen() {
                       </View>
                     </View>
                     <View style={styles.bestMatchPrice}>
-                      <Text style={[styles.bestMatchPriceText, { color: colors.primary }]}>SAR {recModalOil.grade.price}</Text>
+                      <Text style={[styles.bestMatchPriceText, { color: colors.primary }]}>{formatPrice(recModalOil.grade.price)}</Text>
                       <Text style={[styles.bestMatchQty, { color: colors.mutedForeground }]}>{recModalOil.grade.quantity}</Text>
                     </View>
                   </View>
@@ -392,7 +394,7 @@ export default function OilSelectionScreen() {
                     <View style={[styles.typeTag, { backgroundColor: tc.bg }]}>
                       <Text style={[styles.typeTagText, { color: tc.fg }]}>{alt.grade.type}</Text>
                     </View>
-                    <Text style={[styles.altPrice, { color: colors.primary }]}>SAR {alt.grade.price}</Text>
+                    <Text style={[styles.altPrice, { color: colors.primary }]}>{formatPrice(alt.grade.price)}</Text>
                   </TouchableOpacity>
                 );
               })}

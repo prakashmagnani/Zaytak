@@ -7,9 +7,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBookingFlow } from "../../context/BookingFlowContext";
 import { ADDONS } from "../../data/mockData";
 import { useColors } from "../../hooks/useColors";
+import { useCurrency } from "../../hooks/useCurrency";
 
 export default function ProviderDetailScreen() {
   const colors = useColors();
+  const { formatPrice } = useCurrency();
   const insets = useSafeAreaInsets();
   const { flow, toggleAddon, totalAmount } = useBookingFlow();
   const { provider, oil, addons } = flow;
@@ -117,7 +119,7 @@ export default function ProviderDetailScreen() {
                 {oil.brand} {oil.grade} • {oil.quantity}
               </Text>
             </View>
-            <Text style={[styles.servicePrice, { color: colors.primary }]}>SAR {oil.price}</Text>
+            <Text style={[styles.servicePrice, { color: colors.primary }]}>{formatPrice(oil.price)}</Text>
           </View>
 
           <View style={[styles.divider, { backgroundColor: colors.border }]} />
@@ -132,7 +134,7 @@ export default function ProviderDetailScreen() {
                 Service & handling
               </Text>
             </View>
-            <Text style={[styles.servicePrice, { color: colors.primary }]}>SAR {provider.basePrice}</Text>
+            <Text style={[styles.servicePrice, { color: colors.primary }]}>{formatPrice(provider.basePrice)}</Text>
           </View>
         </View>
 
@@ -177,7 +179,7 @@ export default function ProviderDetailScreen() {
                   >
                     {addon.name}
                   </Text>
-                  <Text style={[styles.addonPrice, { color: colors.primary }]}>+SAR {addon.price}</Text>
+                  <Text style={[styles.addonPrice, { color: colors.primary }]}>+{formatPrice(addon.price)}</Text>
                 </TouchableOpacity>
               );
             })}
@@ -190,7 +192,7 @@ export default function ProviderDetailScreen() {
         <View style={styles.totalRow}>
           <View>
             <Text style={[styles.totalLabel, { color: colors.mutedForeground }]}>Total Amount</Text>
-            <Text style={[styles.totalAmount, { color: colors.primary }]}>SAR {totalAmount}</Text>
+            <Text style={[styles.totalAmount, { color: colors.primary }]}>{formatPrice(totalAmount)}</Text>
           </View>
           <Text style={[styles.addonCount, { color: colors.mutedForeground }]}>
             {addons.length > 0 ? `+${addons.length} add-on${addons.length > 1 ? "s" : ""}` : "Base service"}

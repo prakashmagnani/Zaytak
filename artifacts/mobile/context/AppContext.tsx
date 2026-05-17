@@ -54,11 +54,15 @@ export interface UserProfile {
   landmark?: string;
 }
 
+export type Currency = "IQD" | "USD" | "SAR" | "KWD" | "EUR";
+
 interface AppContextType {
   isAuthenticated: boolean;
   profile: UserProfile | null;
   vehicles: Vehicle[];
   bookings: Booking[];
+  currency: Currency;
+  setCurrency: (c: Currency) => Promise<void>;
   login: (phone: string, name?: string) => Promise<void>;
   logout: () => Promise<void>;
   updateProfile: (profile: Partial<UserProfile>) => Promise<void>;
@@ -78,6 +82,7 @@ const STORAGE_KEYS = {
   PROFILE: "zaytak_profile",
   VEHICLES: "zaytak_vehicles",
   BOOKINGS: "zaytak_bookings",
+  CURRENCY: "zaytak_currency",
 };
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
@@ -85,16 +90,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
+  const [currency, setCurrencyState] = useState<Currency>("IQD");
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     (async () => {
       try {
-        const [auth, prof, vehs, books] = await Promise.all([
+        const [auth, prof, vehs, books, curr] = await Promise.all([
           AsyncStorage.getItem(STORAGE_KEYS.AUTH),
           AsyncStorage.getItem(STORAGE_KEYS.PROFILE),
           AsyncStorage.getItem(STORAGE_KEYS.VEHICLES),
           AsyncStorage.getItem(STORAGE_KEYS.BOOKINGS),
+          AsyncStorage.getItem(STORAGE_KEYS.CURRENCY),
         ]);
         if (auth === "true" && prof) {
           setIsAuthenticated(true);
@@ -102,10 +109,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
         if (vehs) setVehicles(JSON.parse(vehs));
         if (books) setBookings(JSON.parse(books));
+        if (curr) setCurrencyState(curr as Currency);
       } finally {
         setLoaded(true);
       }
     })();
+  }, []);
+
+  const setCurrency = useCallback(async (c: Currency) => {
+    setCurrencyState(c);
+    await AsyncStorage.setItem(STORAGE_KEYS.CURRENCY, c);
   }, []);
 
   const login = useCallback(async (phone: string, name?: string) => {
@@ -225,6 +238,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         profile,
         vehicles,
         bookings,
+        currency,
+        setCurrency,
         login,
         logout,
         updateProfile,

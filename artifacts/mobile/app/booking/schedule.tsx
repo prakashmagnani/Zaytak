@@ -7,11 +7,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBookingFlow } from "../../context/BookingFlowContext";
 import { generateTimeSlots } from "../../data/mockData";
 import { useColors } from "../../hooks/useColors";
+import { useCurrency } from "../../hooks/useCurrency";
 
 const DAY_COUNT = 7;
 
 export default function ScheduleScreen() {
   const colors = useColors();
+  const { formatPrice } = useCurrency();
   const insets = useSafeAreaInsets();
   const { flow, setSlot, totalAmount } = useBookingFlow();
   const [dayOffset, setDayOffset] = useState(0);
@@ -258,7 +260,7 @@ export default function ScheduleScreen() {
             <Text style={[styles.selectedText, { color: colors.primary }]}>
               {getDayLabel(dayOffset)}, {getDayDate(dayOffset)} at {selectedSlot}
             </Text>
-            <Text style={[styles.selectedPrice, { color: colors.primary }]}>SAR {totalAmount}</Text>
+            <Text style={[styles.selectedPrice, { color: colors.primary }]}>{formatPrice(totalAmount)}</Text>
           </View>
         )}
         <TouchableOpacity

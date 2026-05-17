@@ -7,9 +7,11 @@ import ProviderCard from "../../components/ProviderCard";
 import { useBookingFlow } from "../../context/BookingFlowContext";
 import { PROVIDERS } from "../../data/mockData";
 import { useColors } from "../../hooks/useColors";
+import { useCurrency } from "../../hooks/useCurrency";
 
 export default function ProvidersScreen() {
   const colors = useColors();
+  const { formatPrice } = useCurrency();
   const insets = useSafeAreaInsets();
   const { flow, setProvider } = useBookingFlow();
   const [showOpenOnly, setShowOpenOnly] = useState(false);
@@ -35,7 +37,7 @@ export default function ProvidersScreen() {
         <View style={[styles.oilBanner, { backgroundColor: colors.primaryLight }]}>
           <Feather name="droplet" size={14} color={colors.primary} />
           <Text style={[styles.oilBannerText, { color: colors.primary }]}>
-            {flow.oil.brand} {flow.oil.grade} • {flow.oil.quantity} • SAR {flow.oil.price}
+            {flow.oil.brand} {flow.oil.grade} • {flow.oil.quantity} • {formatPrice(flow.oil.price)}
           </Text>
         </View>
       )}
