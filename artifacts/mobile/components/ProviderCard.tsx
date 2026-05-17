@@ -10,77 +10,95 @@ interface Props {
   onPress: () => void;
 }
 
+const PROVIDER_COLORS = [
+  { bg: "#E8F5EC", fg: "#1A6B35" },
+  { bg: "#DBEAFE", fg: "#2563EB" },
+  { bg: "#EDE9FE", fg: "#7C3AED" },
+  { bg: "#FEF3C7", fg: "#D97706" },
+];
+
 export default function ProviderCard({ provider, oilPrice, onPress }: Props) {
   const colors = useColors();
   const total = (oilPrice ?? 0) + provider.basePrice;
+  const colorIdx = provider.id.charCodeAt(provider.id.length - 1) % PROVIDER_COLORS.length;
+  const pColor = PROVIDER_COLORS[colorIdx];
+
+  const stars = Math.round(provider.rating);
 
   return (
     <TouchableOpacity
       style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}
       onPress={onPress}
-      activeOpacity={0.85}
+      activeOpacity={0.88}
     >
-      <View style={styles.header}>
-        <View style={styles.nameRow}>
-          <View style={[styles.avatar, { backgroundColor: colors.primaryLight }]}>
-            <Feather name="tool" size={18} color={colors.primary} />
-          </View>
-          <View style={styles.nameInfo}>
-            <Text style={[styles.name, { color: colors.foreground }]} numberOfLines={1}>
-              {provider.name}
+      {/* Top row */}
+      <View style={styles.top}>
+        <View style={[styles.avatar, { backgroundColor: pColor.bg }]}>
+          <Text style={[styles.avatarText, { color: pColor.fg }]}>
+            {provider.name.split(" ").slice(0, 2).map((w) => w[0]).join("")}
+          </Text>
+        </View>
+        <View style={styles.nameBlock}>
+          <Text style={[styles.name, { color: colors.foreground }]} numberOfLines={1}>
+            {provider.name}
+          </Text>
+          <View style={styles.starsRow}>
+            {[1, 2, 3, 4, 5].map((s) => (
+              <Feather key={s} name="star" size={11} color={s <= stars ? colors.accent : colors.border} />
+            ))}
+            <Text style={[styles.ratingNum, { color: colors.foreground }]}>{provider.rating}</Text>
+            <Text style={[styles.reviewCount, { color: colors.mutedForeground }]}>
+              ({provider.reviewCount})
             </Text>
-            <View style={styles.ratingRow}>
-              <Feather name="star" size={12} color={colors.accent} />
-              <Text style={[styles.rating, { color: colors.foreground }]}>{provider.rating}</Text>
-              <Text style={[styles.reviews, { color: colors.mutedForeground }]}>
-                ({provider.reviewCount})
-              </Text>
-            </View>
           </View>
         </View>
-        {provider.isOpen ? (
-          <View style={[styles.badge, { backgroundColor: colors.successLight }]}>
-            <View style={[styles.dot, { backgroundColor: colors.success }]} />
-            <Text style={[styles.badgeText, { color: colors.success }]}>Open</Text>
-          </View>
-        ) : (
-          <View style={[styles.badge, { backgroundColor: colors.muted }]}>
-            <View style={[styles.dot, { backgroundColor: colors.mutedForeground }]} />
-            <Text style={[styles.badgeText, { color: colors.mutedForeground }]}>Closed</Text>
-          </View>
-        )}
+        <View style={[
+          styles.statusBadge,
+          { backgroundColor: provider.isOpen ? colors.successLight : colors.muted },
+        ]}>
+          <View style={[styles.statusDot, { backgroundColor: provider.isOpen ? colors.success : colors.mutedForeground }]} />
+          <Text style={[styles.statusText, { color: provider.isOpen ? colors.success : colors.mutedForeground }]}>
+            {provider.isOpen ? "Open" : "Closed"}
+          </Text>
+        </View>
       </View>
 
-      <View style={[styles.divider, { backgroundColor: colors.border }]} />
-
-      <View style={styles.metaRow}>
-        <View style={styles.metaItem}>
-          <Feather name="map-pin" size={13} color={colors.mutedForeground} />
-          <Text style={[styles.metaText, { color: colors.mutedForeground }]}>{provider.distance}</Text>
+      {/* Info pills */}
+      <View style={styles.pillsRow}>
+        <View style={[styles.pill, { backgroundColor: colors.muted }]}>
+          <Feather name="map-pin" size={11} color={colors.mutedForeground} />
+          <Text style={[styles.pillText, { color: colors.mutedForeground }]}>{provider.distance}</Text>
         </View>
-        <View style={styles.metaItem}>
-          <Feather name="clock" size={13} color={colors.mutedForeground} />
-          <Text style={[styles.metaText, { color: colors.mutedForeground }]} numberOfLines={1}>
+        <View style={[styles.pill, { backgroundColor: colors.muted }]}>
+          <Feather name="clock" size={11} color={colors.mutedForeground} />
+          <Text style={[styles.pillText, { color: colors.mutedForeground }]} numberOfLines={1}>
             {provider.operatingHours}
           </Text>
         </View>
-        <View style={styles.metaItem}>
-          <Feather name="droplet" size={13} color={colors.mutedForeground} />
-          <Text style={[styles.metaText, { color: colors.mutedForeground }]}>{provider.totalLitres}</Text>
+        <View style={[styles.pill, { backgroundColor: colors.muted }]}>
+          <Feather name="droplet" size={11} color={colors.mutedForeground} />
+          <Text style={[styles.pillText, { color: colors.mutedForeground }]}>{provider.totalLitres}</Text>
         </View>
       </View>
 
-      <View style={styles.footer}>
+      {/* Address */}
+      <Text style={[styles.address, { color: colors.mutedForeground }]} numberOfLines={1}>
+        {provider.address}
+      </Text>
+
+      {/* Footer */}
+      <View style={[styles.footer, { borderTopColor: colors.border }]}>
         <View>
-          <Text style={[styles.priceLabel, { color: colors.mutedForeground }]}>Total est.</Text>
+          <Text style={[styles.priceLabel, { color: colors.mutedForeground }]}>Estimated total</Text>
           <Text style={[styles.price, { color: colors.primary }]}>SAR {total}</Text>
         </View>
         <TouchableOpacity
           style={[styles.viewBtn, { backgroundColor: colors.primary }]}
           onPress={onPress}
+          activeOpacity={0.85}
         >
-          <Text style={[styles.viewBtnText, { color: colors.primaryForeground }]}>View</Text>
-          <Feather name="arrow-right" size={14} color={colors.primaryForeground} />
+          <Text style={[styles.viewBtnText, { color: "#fff" }]}>Select</Text>
+          <Feather name="arrow-right" size={14} color="#fff" />
         </TouchableOpacity>
       </View>
     </TouchableOpacity>
@@ -89,54 +107,69 @@ export default function ProviderCard({ provider, oilPrice, onPress }: Props) {
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 16,
+    borderRadius: 18,
     padding: 16,
-    marginBottom: 12,
+    marginBottom: 14,
     borderWidth: 1,
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.07,
-    shadowRadius: 8,
+    shadowRadius: 10,
     elevation: 3,
+    gap: 12,
   },
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  nameRow: { flexDirection: "row", alignItems: "center", gap: 10, flex: 1 },
+  top: { flexDirection: "row", alignItems: "center", gap: 12 },
   avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 50,
+    height: 50,
+    borderRadius: 25,
     alignItems: "center",
     justifyContent: "center",
   },
-  nameInfo: { flex: 1 },
-  name: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
-  ratingRow: { flexDirection: "row", alignItems: "center", gap: 3, marginTop: 2 },
-  rating: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
-  reviews: { fontSize: 12, fontFamily: "Inter_400Regular" },
-  badge: {
+  avatarText: { fontSize: 16, fontFamily: "Inter_700Bold" },
+  nameBlock: { flex: 1 },
+  name: { fontSize: 15, fontFamily: "Inter_700Bold", marginBottom: 4 },
+  starsRow: { flexDirection: "row", alignItems: "center", gap: 3 },
+  ratingNum: { fontSize: 12, fontFamily: "Inter_700Bold", marginLeft: 3 },
+  reviewCount: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  statusBadge: {
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 20,
   },
-  dot: { width: 6, height: 6, borderRadius: 3 },
-  badgeText: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
-  divider: { height: 1, marginVertical: 12 },
-  metaRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: 12 },
-  metaItem: { flexDirection: "row", alignItems: "center", gap: 4 },
-  metaText: { fontSize: 12, fontFamily: "Inter_400Regular" },
-  footer: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  priceLabel: { fontSize: 11, fontFamily: "Inter_400Regular" },
-  price: { fontSize: 18, fontFamily: "Inter_700Bold" },
+  statusDot: { width: 6, height: 6, borderRadius: 3 },
+  statusText: { fontSize: 11, fontFamily: "Inter_700Bold" },
+  pillsRow: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
+  pill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 20,
+    flexShrink: 1,
+  },
+  pillText: { fontSize: 11, fontFamily: "Inter_500Medium" },
+  address: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  footer: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderTopWidth: 1,
+    paddingTop: 12,
+  },
+  priceLabel: { fontSize: 11, fontFamily: "Inter_400Regular", marginBottom: 2 },
+  price: { fontSize: 20, fontFamily: "Inter_700Bold" },
   viewBtn: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 10,
+    paddingHorizontal: 18,
+    paddingVertical: 11,
+    borderRadius: 12,
   },
-  viewBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
+  viewBtnText: { fontSize: 14, fontFamily: "Inter_700Bold" },
 });

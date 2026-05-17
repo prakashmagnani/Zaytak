@@ -1,9 +1,9 @@
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
-  Alert,
+  Modal,
   ScrollView,
   StyleSheet,
   Text,
@@ -12,277 +12,507 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBookingFlow } from "../../context/BookingFlowContext";
-import { getRecommendedOil, OIL_BRANDS } from "../../data/mockData";
+import { getRecommendedOil, OIL_BRANDS, OilGrade } from "../../data/mockData";
 import { useColors } from "../../hooks/useColors";
+
+const GRADE_TYPES = ["All", "Synthetic", "Semi-Synthetic", "Mineral"];
+
+interface FlatOil {
+  brandId: string;
+  brandName: string;
+  grade: OilGrade;
+}
 
 export default function OilSelectionScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { flow, setOil } = useBookingFlow();
 
-  const [selectedBrandId, setSelectedBrandId] = useState<string>("");
-  const [selectedGradeId, setSelectedGradeId] = useState<string>("");
-  const [showRecommendation, setShowRecommendation] = useState(false);
+  const [selectedBrandFilter, setSelectedBrandFilter] = useState("All");
+  const [selectedTypeFilter, setSelectedTypeFilter] = useState("All");
+  const [selectedOil, setSelectedOil] = useState<FlatOil | null>(null);
+  const [showRecModal, setShowRecModal] = useState(false);
+  const [recModalOil, setRecModalOil] = useState<FlatOil | null>(null);
+  const [recAlternatives, setRecAlternatives] = useState<FlatOil[]>([]);
 
-  const selectedBrand = OIL_BRANDS.find((b) => b.id === selectedBrandId);
-  const selectedGrade = selectedBrand?.grades.find((g) => g.id === selectedGradeId);
+  const brandFilters = ["All", ...OIL_BRANDS.map((b) => b.name)];
 
-  const handleRecommend = () => {
+  const flatOils: FlatOil[] = useMemo(() => {
+    const all: FlatOil[] = [];
+    for (const brand of OIL_BRANDS) {
+      for (const grade of brand.grades) {
+        all.push({ brandId: brand.id, brandName: brand.name, grade });
+      }
+    }
+    return all;
+  }, []);
+
+  const filteredOils = useMemo(() => {
+    return flatOils.filter((o) => {
+      const brandMatch = selectedBrandFilter === "All" || o.brandName === selectedBrandFilter;
+      const typeMatch = selectedTypeFilter === "All" || o.grade.type === selectedTypeFilter;
+      return brandMatch && typeMatch;
+    });
+  }, [flatOils, selectedBrandFilter, selectedTypeFilter]);
+
+  const handleOpenRecommendation = () => {
     if (!flow.vehicle) return;
     const rec = getRecommendedOil(flow.vehicle.brand);
-    if (!rec) {
-      Alert.alert("No Recommendation", "We don't have a specific recommendation for your vehicle. Please select manually.");
-      return;
-    }
-    setSelectedBrandId(rec.brand.id);
-    setSelectedGradeId(rec.grade.id);
-    setShowRecommendation(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+
+    let bestOil: FlatOil | null = null;
+    if (rec) {
+      bestOil = flatOils.find(
+        (o) => o.brandId === rec.brand.id && o.grade.id === rec.grade.id
+      ) ?? null;
+    }
+    if (!bestOil) {
+      bestOil = flatOils.find((o) => o.grade.type === "Synthetic" && o.brandName === "Shell") ?? flatOils[0];
+    }
+
+    const alts = flatOils
+      .filter(
+        (o) =>
+          o.grade.id !== bestOil!.grade.id &&
+          o.grade.type === "Synthetic"
+      )
+      .slice(0, 3);
+
+    setRecModalOil(bestOil);
+    setRecAlternatives(alts);
+    setShowRecModal(true);
+  };
+
+  const handleUseRecommended = (oil: FlatOil) => {
+    setSelectedOil(oil);
+    setShowRecModal(false);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
   };
 
   const handleContinue = () => {
-    if (!selectedBrand || !selectedGrade) return;
+    if (!selectedOil) return;
     setOil({
-      brand: selectedBrand.name,
-      grade: selectedGrade.grade,
-      quantity: selectedGrade.quantity,
-      price: selectedGrade.price,
-      type: selectedGrade.type,
+      brand: selectedOil.brandName,
+      grade: selectedOil.grade.grade,
+      quantity: selectedOil.grade.quantity,
+      price: selectedOil.grade.price,
+      type: selectedOil.grade.type,
     });
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     router.push("/booking/providers");
   };
 
+  const typeColor = (type: string) => {
+    if (type === "Synthetic") return { bg: colors.primaryLight, fg: colors.primary };
+    if (type === "Semi-Synthetic") return { bg: colors.accentLight, fg: colors.accent };
+    return { bg: colors.muted, fg: colors.mutedForeground };
+  };
+
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { paddingTop: insets.top + 16 }]}>
+      {/* Header */}
+      <View style={[styles.header, { paddingTop: insets.top + 16, backgroundColor: colors.primary }]}>
         <TouchableOpacity
-          style={[styles.backBtn, { backgroundColor: colors.muted }]}
+          style={[styles.backBtn, { backgroundColor: "rgba(255,255,255,0.2)" }]}
           onPress={() => router.back()}
         >
-          <Feather name="arrow-left" size={18} color={colors.foreground} />
+          <Feather name="arrow-left" size={18} color="#fff" />
         </TouchableOpacity>
-        <View>
-          <Text style={[styles.step, { color: colors.primary }]}>Step 2 of 5</Text>
-          <Text style={[styles.title, { color: colors.foreground }]}>Select Oil</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.step}>Step 2 of 5</Text>
+          <Text style={styles.title}>Choose Engine Oil</Text>
         </View>
       </View>
+
+      {/* Vehicle info bar */}
+      {flow.vehicle && (
+        <View style={[styles.vehicleBar, { backgroundColor: colors.primaryDark }]}>
+          <Feather name="truck" size={14} color="rgba(255,255,255,0.8)" />
+          <Text style={styles.vehicleBarText}>
+            {flow.vehicle.brand} {flow.vehicle.model} {flow.vehicle.year}
+            {" · "}{flow.vehicle.fuelType}
+          </Text>
+        </View>
+      )}
 
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 120 }]}
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 130 }]}
         showsVerticalScrollIndicator={false}
       >
-        {/* Vehicle chip */}
-        {flow.vehicle && (
-          <View style={[styles.vehicleChip, { backgroundColor: colors.primaryLight }]}>
-            <Feather name="truck" size={14} color={colors.primary} />
-            <Text style={[styles.vehicleChipText, { color: colors.primary }]}>
-              {flow.vehicle.brand} {flow.vehicle.model} {flow.vehicle.year}
-            </Text>
-          </View>
-        )}
-
-        {/* Recommendation button */}
+        {/* Recommendation banner */}
         <TouchableOpacity
-          style={[styles.recBtn, { backgroundColor: colors.accent }]}
-          onPress={handleRecommend}
-          activeOpacity={0.85}
+          style={[styles.recBanner, { backgroundColor: colors.accent }]}
+          onPress={handleOpenRecommendation}
+          activeOpacity={0.88}
         >
-          <Feather name="zap" size={18} color="#fff" />
-          <View style={styles.recBtnText}>
-            <Text style={styles.recBtnTitle}>Get Recommended Oil</Text>
-            <Text style={styles.recBtnSub}>Based on your {flow.vehicle?.brand}</Text>
+          <View style={styles.recBannerLeft}>
+            <View style={styles.recShield}>
+              <Feather name="shield" size={22} color="#fff" />
+              <Feather name="check" size={11} color="#fff" style={styles.shieldCheck} />
+            </View>
+            <View>
+              <Text style={styles.recBannerTitle}>Not sure which oil is right?</Text>
+              <Text style={styles.recBannerSub}>
+                Get AI-matched recommendation for your {flow.vehicle?.brand ?? "car"}
+              </Text>
+            </View>
           </View>
-          <Feather name="chevron-right" size={18} color="#fff" />
+          <View style={[styles.recBannerBtn, { backgroundColor: "rgba(255,255,255,0.25)" }]}>
+            <Text style={styles.recBannerBtnText}>Recommend</Text>
+          </View>
         </TouchableOpacity>
 
-        {showRecommendation && selectedBrand && selectedGrade && (
-          <View style={[styles.recBanner, { backgroundColor: colors.successLight, borderColor: colors.success }]}>
+        {selectedOil && (
+          <View style={[styles.selectedBanner, { backgroundColor: colors.successLight, borderColor: colors.success }]}>
             <Feather name="check-circle" size={16} color={colors.success} />
-            <Text style={[styles.recBannerText, { color: colors.success }]}>
-              Recommended: {selectedBrand.name} {selectedGrade.grade}
+            <Text style={[styles.selectedBannerText, { color: colors.success }]}>
+              Selected: {selectedOil.brandName} {selectedOil.grade.grade} — SAR {selectedOil.grade.price}
             </Text>
           </View>
         )}
 
-        <View style={[styles.divider, { backgroundColor: colors.border }]}>
-          <Text style={[styles.dividerText, { color: colors.mutedForeground }]}>or select manually</Text>
+        {/* Divider */}
+        <View style={styles.orRow}>
+          <View style={[styles.orLine, { backgroundColor: colors.border }]} />
+          <Text style={[styles.orText, { color: colors.mutedForeground }]}>Select Oil Manually</Text>
+          <View style={[styles.orLine, { backgroundColor: colors.border }]} />
         </View>
 
-        {/* Brand selection */}
-        <Text style={[styles.sectionLabel, { color: colors.foreground }]}>Oil Brand</Text>
-        <View style={styles.brandGrid}>
-          {OIL_BRANDS.map((brand) => (
-            <TouchableOpacity
-              key={brand.id}
-              style={[
-                styles.brandBtn,
-                {
-                  backgroundColor: selectedBrandId === brand.id ? colors.primary : colors.card,
-                  borderColor: selectedBrandId === brand.id ? colors.primary : colors.border,
-                },
-              ]}
-              onPress={() => {
-                setSelectedBrandId(brand.id);
-                setSelectedGradeId("");
-                setShowRecommendation(false);
-              }}
-            >
-              <Feather
-                name="droplet"
-                size={16}
-                color={selectedBrandId === brand.id ? "#fff" : colors.primary}
-              />
-              <Text
+        {/* Brand filter chips */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterScroll}>
+          {brandFilters.map((b) => {
+            const active = selectedBrandFilter === b;
+            return (
+              <TouchableOpacity
+                key={b}
                 style={[
-                  styles.brandBtnText,
-                  { color: selectedBrandId === brand.id ? "#fff" : colors.foreground },
+                  styles.chip,
+                  {
+                    backgroundColor: active ? colors.primary : colors.card,
+                    borderColor: active ? colors.primary : colors.border,
+                  },
                 ]}
+                onPress={() => setSelectedBrandFilter(b)}
               >
-                {brand.name}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+                <Text style={[styles.chipText, { color: active ? "#fff" : colors.foreground }]}>{b}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
 
-        {/* Grade selection */}
-        {selectedBrand && (
-          <>
-            <Text style={[styles.sectionLabel, { color: colors.foreground, marginTop: 20 }]}>Oil Grade</Text>
-            <View style={styles.grades}>
-              {selectedBrand.grades.map((grade) => (
-                <TouchableOpacity
-                  key={grade.id}
-                  style={[
-                    styles.gradeCard,
-                    {
-                      backgroundColor: selectedGradeId === grade.id ? colors.primaryLight : colors.card,
-                      borderColor: selectedGradeId === grade.id ? colors.primary : colors.border,
-                      borderWidth: selectedGradeId === grade.id ? 2 : 1,
-                    },
-                  ]}
-                  onPress={() => {
-                    setSelectedGradeId(grade.id);
-                    setShowRecommendation(false);
-                  }}
-                >
-                  <View style={styles.gradeLeft}>
-                    <Text style={[styles.gradeText, { color: colors.foreground }]}>{grade.grade}</Text>
-                    <Text style={[styles.gradeQty, { color: colors.mutedForeground }]}>
-                      {grade.quantity}
-                    </Text>
-                  </View>
-                  <Text style={[styles.gradePrice, { color: colors.primary }]}>
-                    SAR {grade.price}
+        {/* Type filter chips */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterScroll}>
+          {GRADE_TYPES.map((t) => {
+            const active = selectedTypeFilter === t;
+            const tc = typeColor(t);
+            return (
+              <TouchableOpacity
+                key={t}
+                style={[
+                  styles.chip,
+                  {
+                    backgroundColor: active ? tc.fg : colors.card,
+                    borderColor: active ? tc.fg : colors.border,
+                  },
+                ]}
+                onPress={() => setSelectedTypeFilter(t)}
+              >
+                <Text style={[styles.chipText, { color: active ? "#fff" : colors.mutedForeground }]}>{t}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+
+        <Text style={[styles.resultCount, { color: colors.mutedForeground }]}>
+          {filteredOils.length} oil{filteredOils.length !== 1 ? "s" : ""} available
+        </Text>
+
+        {/* Oil list */}
+        <View style={styles.oilList}>
+          {filteredOils.map((oil) => {
+            const selected = selectedOil?.grade.id === oil.grade.id;
+            const tc = typeColor(oil.grade.type);
+            return (
+              <TouchableOpacity
+                key={oil.grade.id}
+                style={[
+                  styles.oilCard,
+                  {
+                    backgroundColor: selected ? colors.primaryLight : colors.card,
+                    borderColor: selected ? colors.primary : colors.border,
+                    borderWidth: selected ? 2 : 1,
+                  },
+                ]}
+                onPress={() => {
+                  setSelectedOil(oil);
+                  Haptics.selectionAsync();
+                }}
+                activeOpacity={0.85}
+              >
+                <View style={[styles.oilLogo, { backgroundColor: selected ? colors.primary : colors.muted }]}>
+                  <Text style={[styles.oilLogoText, { color: selected ? "#fff" : colors.mutedForeground }]}>
+                    {oil.brandName.slice(0, 2).toUpperCase()}
                   </Text>
-                  {selectedGradeId === grade.id && (
-                    <Feather name="check-circle" size={18} color={colors.primary} />
+                </View>
+                <View style={styles.oilInfo}>
+                  <View style={styles.oilNameRow}>
+                    <Text style={[styles.oilBrand, { color: colors.foreground }]}>{oil.brandName}</Text>
+                    <View style={[styles.typeTag, { backgroundColor: tc.bg }]}>
+                      <Text style={[styles.typeTagText, { color: tc.fg }]}>{oil.grade.type}</Text>
+                    </View>
+                  </View>
+                  <Text style={[styles.oilGrade, { color: colors.mutedForeground }]}>
+                    {oil.grade.grade} • {oil.grade.quantity}
+                  </Text>
+                  <View style={styles.oilStars}>
+                    {[1, 2, 3, 4, 5].map((s) => (
+                      <Feather key={s} name="star" size={10} color={s <= 4 ? colors.accent : colors.border} />
+                    ))}
+                  </View>
+                </View>
+                <View style={styles.oilRight}>
+                  <Text style={[styles.oilPrice, { color: colors.primary }]}>SAR {oil.grade.price}</Text>
+                  <Text style={[styles.oilQty, { color: colors.mutedForeground }]}>{oil.grade.quantity}</Text>
+                  {selected && (
+                    <View style={[styles.selectedDot, { backgroundColor: colors.primary }]}>
+                      <Feather name="check" size={12} color="#fff" />
+                    </View>
                   )}
-                </TouchableOpacity>
-              ))}
-            </View>
-          </>
-        )}
+                </View>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
       </ScrollView>
 
+      {/* Footer */}
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16, backgroundColor: colors.background, borderTopColor: colors.border }]}>
-        {selectedGrade && (
-          <View style={styles.summaryRow}>
-            <Text style={[styles.summaryLabel, { color: colors.mutedForeground }]}>Oil cost</Text>
-            <Text style={[styles.summaryPrice, { color: colors.primary }]}>
-              SAR {selectedGrade.price}
-            </Text>
+        {selectedOil && (
+          <View style={styles.footerSummary}>
+            <Text style={[styles.footerLabel, { color: colors.mutedForeground }]}>Oil cost</Text>
+            <Text style={[styles.footerPrice, { color: colors.primary }]}>SAR {selectedOil.grade.price}</Text>
           </View>
         )}
         <TouchableOpacity
-          style={[styles.continueBtn, { backgroundColor: selectedGrade ? colors.primary : colors.muted }]}
+          style={[styles.continueBtn, { backgroundColor: selectedOil ? colors.primary : colors.muted }]}
           onPress={handleContinue}
-          disabled={!selectedGrade}
+          disabled={!selectedOil}
         >
-          <Text style={[styles.continueBtnText, { color: selectedGrade ? colors.primaryForeground : colors.mutedForeground }]}>
+          <Text style={[styles.continueBtnText, { color: selectedOil ? "#fff" : colors.mutedForeground }]}>
             Find Providers
           </Text>
-          <Feather name="arrow-right" size={18} color={selectedGrade ? colors.primaryForeground : colors.mutedForeground} />
+          <Feather name="arrow-right" size={18} color={selectedOil ? "#fff" : colors.mutedForeground} />
         </TouchableOpacity>
       </View>
+
+      {/* Recommendation Modal */}
+      <Modal visible={showRecModal} animationType="slide" transparent presentationStyle="overFullScreen">
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalSheet, { backgroundColor: colors.background }]}>
+            <View style={styles.modalHandle} />
+
+            <View style={styles.modalHeader}>
+              <View style={[styles.modalShield, { backgroundColor: colors.primaryLight }]}>
+                <Feather name="shield" size={28} color={colors.primary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.modalTitle, { color: colors.foreground }]}>Best Match for Your Car</Text>
+                <Text style={[styles.modalSub, { color: colors.mutedForeground }]}>
+                  Based on {flow.vehicle?.brand} {flow.vehicle?.model} specs
+                </Text>
+              </View>
+              <TouchableOpacity onPress={() => setShowRecModal(false)}>
+                <Feather name="x" size={22} color={colors.mutedForeground} />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView showsVerticalScrollIndicator={false} style={styles.modalScroll}>
+              {/* Best match card */}
+              {recModalOil && (
+                <View style={[styles.bestMatchCard, { backgroundColor: colors.primaryLight, borderColor: colors.primary }]}>
+                  <View style={styles.bestMatchBadge}>
+                    <Feather name="award" size={11} color="#fff" />
+                    <Text style={styles.bestMatchBadgeText}>BEST MATCH</Text>
+                  </View>
+                  <View style={styles.bestMatchContent}>
+                    <View style={[styles.recOilLogo, { backgroundColor: colors.primary }]}>
+                      <Text style={styles.recOilLogoText}>
+                        {recModalOil.brandName.slice(0, 2).toUpperCase()}
+                      </Text>
+                    </View>
+                    <View style={styles.bestMatchInfo}>
+                      <Text style={[styles.bestMatchBrand, { color: colors.foreground }]}>{recModalOil.brandName}</Text>
+                      <Text style={[styles.bestMatchGrade, { color: colors.primary }]}>{recModalOil.grade.grade}</Text>
+                      <Text style={[styles.bestMatchType, { color: colors.mutedForeground }]}>
+                        {recModalOil.grade.type} • {recModalOil.grade.quantity}
+                      </Text>
+                      <View style={styles.bestMatchFeatures}>
+                        {["Engine protection", "Low viscosity", "Fuel efficient"].map((f) => (
+                          <View key={f} style={styles.featureRow}>
+                            <Feather name="check" size={11} color={colors.success} />
+                            <Text style={[styles.featureText, { color: colors.mutedForeground }]}>{f}</Text>
+                          </View>
+                        ))}
+                      </View>
+                    </View>
+                    <View style={styles.bestMatchPrice}>
+                      <Text style={[styles.bestMatchPriceText, { color: colors.primary }]}>SAR {recModalOil.grade.price}</Text>
+                      <Text style={[styles.bestMatchQty, { color: colors.mutedForeground }]}>{recModalOil.grade.quantity}</Text>
+                    </View>
+                  </View>
+                  <TouchableOpacity
+                    style={[styles.useThisBtn, { backgroundColor: colors.primary }]}
+                    onPress={() => handleUseRecommended(recModalOil)}
+                  >
+                    <Feather name="check-circle" size={16} color="#fff" />
+                    <Text style={styles.useThisBtnText}>Use This Oil</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+
+              {/* Other options */}
+              <Text style={[styles.altTitle, { color: colors.foreground }]}>Other Suitable Options</Text>
+              {recAlternatives.map((alt) => {
+                const tc = typeColor(alt.grade.type);
+                return (
+                  <TouchableOpacity
+                    key={alt.grade.id}
+                    style={[styles.altCard, { backgroundColor: colors.card, borderColor: colors.border }]}
+                    onPress={() => handleUseRecommended(alt)}
+                  >
+                    <View style={[styles.altLogo, { backgroundColor: colors.muted }]}>
+                      <Text style={[styles.altLogoText, { color: colors.mutedForeground }]}>
+                        {alt.brandName.slice(0, 2).toUpperCase()}
+                      </Text>
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.altBrand, { color: colors.foreground }]}>{alt.brandName} {alt.grade.grade}</Text>
+                      <Text style={[styles.altType, { color: colors.mutedForeground }]}>{alt.grade.type} • {alt.grade.quantity}</Text>
+                    </View>
+                    <View style={[styles.typeTag, { backgroundColor: tc.bg }]}>
+                      <Text style={[styles.typeTagText, { color: tc.fg }]}>{alt.grade.type}</Text>
+                    </View>
+                    <Text style={[styles.altPrice, { color: colors.primary }]}>SAR {alt.grade.price}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+
+              {/* Why recommended */}
+              <View style={[styles.whyCard, { backgroundColor: colors.accentLight, borderColor: colors.accent }]}>
+                <Feather name="info" size={16} color={colors.accent} />
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.whyTitle, { color: colors.accent }]}>Why this oil is recommended?</Text>
+                  <Text style={[styles.whyText, { color: colors.mutedForeground }]}>
+                    Our recommendation engine matches your vehicle's engine specs, manufacturer guidelines, and Saudi climate conditions to find the ideal oil grade and viscosity.
+                  </Text>
+                </View>
+              </View>
+            </ScrollView>
+
+            <View style={[styles.modalFooter, { borderTopColor: colors.border, paddingBottom: insets.bottom + 12 }]}>
+              <TouchableOpacity
+                style={[styles.chooseManuBtn, { borderColor: colors.border }]}
+                onPress={() => setShowRecModal(false)}
+              >
+                <Text style={[styles.chooseManuText, { color: colors.foreground }]}>Choose Manually</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  header: { paddingHorizontal: 20, paddingBottom: 12, flexDirection: "row", alignItems: "center", gap: 14 },
+  header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingBottom: 20 },
   backBtn: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
-  step: { fontSize: 12, fontFamily: "Inter_500Medium" },
-  title: { fontSize: 22, fontFamily: "Inter_700Bold" },
-  content: { paddingHorizontal: 20, paddingTop: 8 },
-  vehicleChip: {
+  step: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(255,255,255,0.75)" },
+  title: { fontSize: 22, fontFamily: "Inter_700Bold", color: "#fff" },
+  vehicleBar: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 10,
-    alignSelf: "flex-start",
-    marginBottom: 16,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
   },
-  vehicleChipText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
-  recBtn: {
+  vehicleBarText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(255,255,255,0.9)" },
+  content: { paddingHorizontal: 20, paddingTop: 16, gap: 0 },
+  recBanner: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    justifyContent: "space-between",
+    borderRadius: 16,
     padding: 16,
-    borderRadius: 14,
     marginBottom: 12,
   },
-  recBtnText: { flex: 1 },
-  recBtnTitle: { fontSize: 15, fontFamily: "Inter_700Bold", color: "#fff" },
-  recBtnSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.8)", marginTop: 2 },
-  recBanner: {
+  recBannerLeft: { flexDirection: "row", alignItems: "center", gap: 12, flex: 1 },
+  recShield: { position: "relative", width: 36, height: 36, alignItems: "center", justifyContent: "center" },
+  shieldCheck: { position: "absolute", bottom: -2, right: -2 },
+  recBannerTitle: { fontSize: 14, fontFamily: "Inter_700Bold", color: "#fff" },
+  recBannerSub: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.85)", marginTop: 2, flexShrink: 1 },
+  recBannerBtn: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8 },
+  recBannerBtnText: { fontSize: 12, fontFamily: "Inter_700Bold", color: "#fff" },
+  selectedBanner: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
     padding: 12,
     borderRadius: 10,
     borderWidth: 1,
-    marginBottom: 8,
+    marginBottom: 12,
   },
-  recBannerText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
-  divider: {
-    height: 1,
-    marginVertical: 16,
+  selectedBannerText: { fontSize: 13, fontFamily: "Inter_600SemiBold", flex: 1 },
+  orRow: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 14 },
+  orLine: { flex: 1, height: 1 },
+  orText: { fontSize: 12, fontFamily: "Inter_500Medium" },
+  filterScroll: { marginBottom: 10 },
+  chip: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    marginRight: 8,
+  },
+  chipText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  resultCount: { fontSize: 12, fontFamily: "Inter_400Regular", marginBottom: 12, marginTop: 4 },
+  oilList: { gap: 10 },
+  oilCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    borderRadius: 14,
+    padding: 14,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  oilLogo: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
   },
-  dividerText: { fontSize: 12, fontFamily: "Inter_400Regular", backgroundColor: "transparent", paddingHorizontal: 10 },
-  sectionLabel: { fontSize: 15, fontFamily: "Inter_600SemiBold", marginBottom: 12 },
-  brandGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  brandBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 11,
-    borderRadius: 12,
-    borderWidth: 1.5,
-  },
-  brandBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
-  grades: { gap: 10 },
-  gradeCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 14,
-    borderRadius: 12,
-    borderWidth: 1,
-  },
-  gradeLeft: { flex: 1 },
-  gradeText: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
-  gradeQty: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 2 },
-  gradePrice: { fontSize: 16, fontFamily: "Inter_700Bold", marginRight: 10 },
+  oilLogoText: { fontSize: 14, fontFamily: "Inter_700Bold" },
+  oilInfo: { flex: 1, gap: 3 },
+  oilNameRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  oilBrand: { fontSize: 14, fontFamily: "Inter_700Bold" },
+  typeTag: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 5 },
+  typeTagText: { fontSize: 10, fontFamily: "Inter_600SemiBold" },
+  oilGrade: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  oilStars: { flexDirection: "row", gap: 2, marginTop: 2 },
+  oilRight: { alignItems: "flex-end", gap: 2 },
+  oilPrice: { fontSize: 16, fontFamily: "Inter_700Bold" },
+  oilQty: { fontSize: 11, fontFamily: "Inter_400Regular" },
+  selectedDot: { width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", marginTop: 4 },
   footer: { paddingHorizontal: 20, paddingTop: 12, borderTopWidth: 1, gap: 10 },
-  summaryRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  summaryLabel: { fontSize: 14, fontFamily: "Inter_400Regular" },
-  summaryPrice: { fontSize: 18, fontFamily: "Inter_700Bold" },
+  footerSummary: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  footerLabel: { fontSize: 14, fontFamily: "Inter_400Regular" },
+  footerPrice: { fontSize: 20, fontFamily: "Inter_700Bold" },
   continueBtn: {
     height: 54,
     borderRadius: 14,
@@ -292,4 +522,107 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   continueBtnText: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
+
+  // Modal styles
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.55)",
+    justifyContent: "flex-end",
+  },
+  modalSheet: {
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    maxHeight: "90%",
+  },
+  modalHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: "#E2E8F0",
+    alignSelf: "center",
+    marginTop: 12,
+    marginBottom: 16,
+  },
+  modalHeader: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, marginBottom: 16 },
+  modalShield: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" },
+  modalTitle: { fontSize: 17, fontFamily: "Inter_700Bold" },
+  modalSub: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 2 },
+  modalScroll: { paddingHorizontal: 20 },
+  bestMatchCard: {
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 2,
+    marginBottom: 20,
+    gap: 12,
+    position: "relative",
+  },
+  bestMatchBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "#1A6B35",
+    alignSelf: "flex-start",
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 6,
+  },
+  bestMatchBadgeText: { fontSize: 11, fontFamily: "Inter_700Bold", color: "#fff", letterSpacing: 0.5 },
+  bestMatchContent: { flexDirection: "row", gap: 12, alignItems: "flex-start" },
+  recOilLogo: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
+  recOilLogoText: { fontSize: 15, fontFamily: "Inter_700Bold", color: "#fff" },
+  bestMatchInfo: { flex: 1, gap: 3 },
+  bestMatchBrand: { fontSize: 15, fontFamily: "Inter_700Bold" },
+  bestMatchGrade: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  bestMatchType: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  bestMatchFeatures: { gap: 4, marginTop: 6 },
+  featureRow: { flexDirection: "row", alignItems: "center", gap: 5 },
+  featureText: { fontSize: 11, fontFamily: "Inter_400Regular" },
+  bestMatchPrice: { alignItems: "flex-end" },
+  bestMatchPriceText: { fontSize: 17, fontFamily: "Inter_700Bold" },
+  bestMatchQty: { fontSize: 11, fontFamily: "Inter_400Regular", marginTop: 2 },
+  useThisBtn: {
+    height: 48,
+    borderRadius: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  useThisBtnText: { fontSize: 15, fontFamily: "Inter_700Bold", color: "#fff" },
+  altTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold", marginBottom: 12 },
+  altCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    borderRadius: 12,
+    padding: 12,
+    borderWidth: 1,
+    marginBottom: 10,
+  },
+  altLogo: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  altLogoText: { fontSize: 13, fontFamily: "Inter_700Bold" },
+  altBrand: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
+  altType: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 2 },
+  altPrice: { fontSize: 14, fontFamily: "Inter_700Bold" },
+  whyCard: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+    borderRadius: 12,
+    padding: 14,
+    borderWidth: 1,
+    marginBottom: 20,
+    marginTop: 4,
+  },
+  whyTitle: { fontSize: 13, fontFamily: "Inter_600SemiBold", marginBottom: 4 },
+  whyText: { fontSize: 12, fontFamily: "Inter_400Regular", lineHeight: 18 },
+  modalFooter: { paddingHorizontal: 20, paddingTop: 12, borderTopWidth: 1 },
+  chooseManuBtn: {
+    height: 50,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  chooseManuText: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
 });
