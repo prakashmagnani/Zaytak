@@ -56,7 +56,7 @@ export default function SelectVehicleScreen() {
         ))}
         <TouchableOpacity
           style={[styles.addVehicle, { borderColor: colors.primary }]}
-          onPress={() => router.push("/vehicle/add")}
+          onPress={() => router.push("/vehicle/add?from=booking")}
         >
           <Feather name="plus-circle" size={18} color={colors.primary} />
           <Text style={[styles.addVehicleText, { color: colors.primary }]}>Add New Vehicle</Text>

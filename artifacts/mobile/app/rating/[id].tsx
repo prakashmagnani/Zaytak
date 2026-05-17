@@ -23,7 +23,7 @@ export default function RatingScreen() {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
         <Text style={[styles.notFound, { color: colors.foreground }]}>Booking not found</Text>
-        <TouchableOpacity onPress={() => router.back()}>
+        <TouchableOpacity onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)")}>
           <Text style={[styles.link, { color: colors.primary }]}>Go back</Text>
         </TouchableOpacity>
       </View>
@@ -58,7 +58,7 @@ export default function RatingScreen() {
     <View style={[styles.root, { backgroundColor: colors.background, paddingTop: insets.top + 20, paddingBottom: insets.bottom + 24 }]}>
       <TouchableOpacity
         style={[styles.closeBtn, { backgroundColor: colors.muted }]}
-        onPress={() => router.back()}
+        onPress={() => router.canGoBack() ? router.back() : router.replace(`/booking/${id}`)}
       >
         <Feather name="x" size={18} color={colors.foreground} />
       </TouchableOpacity>
@@ -133,7 +133,7 @@ export default function RatingScreen() {
           </Text>
         </TouchableOpacity>
 
-        <TouchableOpacity onPress={() => router.back()}>
+        <TouchableOpacity onPress={() => router.canGoBack() ? router.back() : router.replace(`/booking/${id}`)}>
           <Text style={[styles.skipText, { color: colors.mutedForeground }]}>Skip for now</Text>
         </TouchableOpacity>
       </View>

@@ -40,8 +40,8 @@ export default function Login() {
     const finalCode = code ?? otp.join('');
     if (finalCode.length !== 6) { setError('Enter the 6-digit code'); return; }
     setLoading(true);
-    setTimeout(() => {
-      const ok = login('966' + phone, finalCode);
+    setTimeout(async () => {
+      const ok = await login('964' + phone, finalCode);
       if (!ok) { setError('Invalid code. Use 123456'); setLoading(false); }
     }, 800);
   };

@@ -1,6 +1,6 @@
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -37,6 +37,7 @@ export default function AddVehicleScreen() {
   const insets = useSafeAreaInsets();
   const { addVehicle } = useApp();
   const { setVehicle } = useBookingFlow();
+  const { from } = useLocalSearchParams<{ from?: string }>();
 
   const [masters, setMasters] = useState<{ makes: string[]; byMake: Record<string, { models: string[]; byModel: Record<string, MasterEntry[]> }> } | null>(null);
   const [loadingMasters, setLoadingMasters] = useState(true);
@@ -146,10 +147,9 @@ export default function AddVehicleScreen() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setSaving(false);
 
-    if (router.canGoBack()) {
+    if (from === "booking") {
       setVehicle(newVehicle);
-      router.back();
-      setTimeout(() => router.push("/booking/oil-selection"), 100);
+      router.replace("/booking/oil-selection");
     } else {
       router.replace("/(tabs)/garage");
     }
@@ -167,7 +167,7 @@ export default function AddVehicleScreen() {
       <View style={[styles.header, { paddingTop: insets.top + 16 }]}>
         <TouchableOpacity
           style={[styles.backBtn, { backgroundColor: colors.muted }]}
-          onPress={() => router.back()}
+          onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)/garage")}
         >
           <Feather name="arrow-left" size={18} color={colors.foreground} />
         </TouchableOpacity>

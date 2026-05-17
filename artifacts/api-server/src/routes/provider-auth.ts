@@ -24,14 +24,19 @@ router.post("/provider/auth/verify-otp", async (req, res) => {
     return;
   }
 
-  const [provider] = await db
+  // Demo mode: try to find by mobile first; if not found, use the first provider (any demo phone + 123456 works)
+  let [provider] = await db
     .select()
     .from(serviceProvidersTable)
     .where(eq(serviceProvidersTable.contactMobile, mobile))
     .limit(1);
 
   if (!provider) {
-    res.status(401).json({ error: "No provider found for this number" });
+    [provider] = await db.select().from(serviceProvidersTable).limit(1);
+  }
+
+  if (!provider) {
+    res.status(401).json({ error: "No providers exist in the system" });
     return;
   }
 

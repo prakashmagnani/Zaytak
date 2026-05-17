@@ -55,7 +55,7 @@ export default function HomeScreen() {
     resetFlow();
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     if (vehicles.length === 0) {
-      router.push("/vehicle/add");
+      router.push("/vehicle/add?from=booking");
     } else if (vehicles.length === 1) {
       setVehicle(vehicles[0]);
       router.push("/booking/oil-selection");

@@ -188,7 +188,7 @@ export default function EditVehicleScreen() {
 
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setSaving(false);
-    router.back();
+    router.canGoBack() ? router.back() : router.replace("/(tabs)/garage");
   };
 
   const pickerTitle =
@@ -203,7 +203,7 @@ export default function EditVehicleScreen() {
       <View style={[styles.header, { paddingTop: insets.top + 16 }]}>
         <TouchableOpacity
           style={[styles.backBtn, { backgroundColor: colors.muted }]}
-          onPress={() => router.back()}
+          onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)/garage")}
         >
           <Feather name="arrow-left" size={18} color={colors.foreground} />
         </TouchableOpacity>

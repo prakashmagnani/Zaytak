@@ -43,20 +43,12 @@ export default function BookingDetailScreen() {
   const currentStep = ORDER[booking.status];
   const isRejected = booking.status === "Rejected";
 
-  const handlePayment = (method: "Cash" | "Card") => {
-    Alert.alert("Confirm Payment", `Pay ${formatPrice(booking.totalAmount)} by ${method}?`, [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Confirm",
-        onPress: async () => {
-          setPaymentLoading(true);
-          await new Promise((r) => setTimeout(r, 600));
-          await setPaymentMethod(booking.id, method);
-          setPaymentLoading(false);
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        },
-      },
-    ]);
+  const handlePayment = async (method: "Cash" | "Card") => {
+    setPaymentLoading(true);
+    await new Promise((r) => setTimeout(r, 400));
+    await setPaymentMethod(booking.id, method);
+    setPaymentLoading(false);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
 
   const handleApproveSubstitute = () => {
@@ -258,7 +250,7 @@ export default function BookingDetailScreen() {
             </Text>
             <TouchableOpacity
               style={[styles.retryBtn, { backgroundColor: colors.primary }]}
-              onPress={() => router.push("/(tabs)")}
+              onPress={() => router.replace("/(tabs)")}
             >
               <Text style={[styles.retryBtnText, { color: "#fff" }]}>Try Another Provider</Text>
             </TouchableOpacity>
