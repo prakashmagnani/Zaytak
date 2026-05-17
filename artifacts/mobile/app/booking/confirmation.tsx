@@ -86,7 +86,6 @@ export default function ConfirmationScreen() {
     setAppointmentSlot(snapSlot);
     setBookingId(booking.id);
     setLoading(false);
-    resetFlow();
 
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
@@ -144,7 +143,7 @@ export default function ConfirmationScreen() {
       <View style={[styles.topBar, { paddingTop: insets.top + 10 }]}>
         <TouchableOpacity
           style={[styles.backBtn, { backgroundColor: "#fff", shadowColor: "#000" }]}
-          onPress={() => router.replace("/(tabs)")}
+          onPress={() => { resetFlow(); router.replace("/(tabs)"); }}
           activeOpacity={0.8}
         >
           <Feather name="arrow-left" size={18} color="#1A1A1A" />
@@ -196,7 +195,7 @@ export default function ConfirmationScreen() {
             <View style={styles.btnRow}>
               <TouchableOpacity
                 style={[styles.btn, { backgroundColor: colors.primary }]}
-                onPress={() => router.replace(`/booking/${bookingId}` as any)}
+                onPress={() => { resetFlow(); router.replace(`/booking/${bookingId}` as any); }}
                 activeOpacity={0.85}
               >
                 <Text style={styles.btnText}>View Booking</Text>

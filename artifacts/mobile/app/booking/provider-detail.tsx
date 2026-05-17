@@ -23,12 +23,6 @@ export default function ProviderDetailScreen() {
     api.getAddons().then((a) => setApiAddons(a.map((x: any) => ({ id: x.id, name: x.name, price: x.price })))).catch(() => {});
   }, []);
 
-  useEffect(() => {
-    if (!provider || !oil) {
-      router.replace("/booking/providers");
-    }
-  }, [provider, oil]);
-
   if (!provider || !oil) return null;
 
   const isAddonSelected = (id: string) => addons.some((a) => a.id === id);
@@ -49,7 +43,7 @@ export default function ProviderDetailScreen() {
       <View style={[styles.header, { paddingTop: insets.top + 16, backgroundColor: colors.primary }]}>
         <TouchableOpacity
           style={[styles.backBtn, { backgroundColor: "rgba(255,255,255,0.2)" }]}
-          onPress={() => router.back()}
+          onPress={() => router.canGoBack() ? router.back() : router.replace("/booking/providers")}
         >
           <Feather name="arrow-left" size={18} color="#fff" />
         </TouchableOpacity>
