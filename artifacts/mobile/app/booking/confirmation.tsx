@@ -14,13 +14,17 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "../../context/AppContext";
 import { useBookingFlow } from "../../context/BookingFlowContext";
+import { useLanguage } from "../../context/LanguageContext";
 import { useColors } from "../../hooks/useColors";
+import { useRTL } from "../../hooks/useRTL";
 
 export default function ConfirmationScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { flow, totalAmount, resetFlow } = useBookingFlow();
   const { addBooking } = useApp();
+  const { t } = useLanguage();
+  const rtl = useRTL();
 
   const [bookingId, setBookingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -126,10 +130,10 @@ export default function ConfirmationScreen() {
             </View>
           </View>
           <Text style={[styles.loadingTitle, { color: colors.foreground }]}>
-            Confirming your booking
+            {t("confirmingBooking")}
           </Text>
           <Text style={[styles.loadingSub, { color: colors.mutedForeground }]}>
-            Please wait a moment…
+            {t("pleaseWait")}
           </Text>
         </View>
       </View>
@@ -146,7 +150,7 @@ export default function ConfirmationScreen() {
           onPress={() => { resetFlow(); router.replace("/(tabs)"); }}
           activeOpacity={0.8}
         >
-          <Feather name="arrow-left" size={18} color="#1A1A1A" />
+          <Feather name={rtl.backArrow} size={18} color="#1A1A1A" />
         </TouchableOpacity>
       </View>
 
@@ -169,43 +173,43 @@ export default function ConfirmationScreen() {
           </Animated.View>
 
           <Animated.View style={[styles.cardBody, { opacity: fadeAnim }]}>
-            <Text style={styles.confirmedTitle}>Booking Confirmed!</Text>
-            <Text style={styles.confirmedSub}>Your appointment is set!</Text>
+            <Text style={[styles.confirmedTitle, { textAlign: "center" }]}>{t("bookingConfirmedTitle")}</Text>
+            <Text style={[styles.confirmedSub, { textAlign: "center" }]}>{t("appointmentSet")}</Text>
 
             {/* Provider + slot row */}
-            <View style={[styles.apptRow, { backgroundColor: "#F9FAFB", borderColor: "#E5E7EB" }]}>
+            <View style={[styles.apptRow, { backgroundColor: "#F9FAFB", borderColor: "#E5E7EB", flexDirection: rtl.row }]}>
               <View style={[styles.apptIcon, { backgroundColor: "#1C1C1E" }]}>
                 <Feather name="tool" size={18} color="#fff" />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.apptName} numberOfLines={1}>{providerName}</Text>
-                <Text style={styles.apptTime}>{appointmentSlot}</Text>
+                <Text style={[styles.apptName, { textAlign: rtl.textAlign }]} numberOfLines={1}>{providerName}</Text>
+                <Text style={[styles.apptTime, { textAlign: rtl.textAlign }]}>{appointmentSlot}</Text>
               </View>
             </View>
 
             {/* WhatsApp strip */}
-            <View style={[styles.waRow, { backgroundColor: "#F0FDF4", borderColor: "#BBF7D0" }]}>
+            <View style={[styles.waRow, { backgroundColor: "#F0FDF4", borderColor: "#BBF7D0", flexDirection: rtl.row }]}>
               <View style={[styles.waIcon, { backgroundColor: "#25D366" }]}>
                 <Feather name="message-circle" size={15} color="#fff" />
               </View>
-              <Text style={styles.waText}>Confirmation sent via WhatsApp</Text>
+              <Text style={styles.waText}>{t("confirmationSentWhatsApp")}</Text>
             </View>
 
             {/* Action buttons */}
-            <View style={styles.btnRow}>
+            <View style={[styles.btnRow, { flexDirection: rtl.row }]}>
               <TouchableOpacity
                 style={[styles.btn, { backgroundColor: colors.primary }]}
                 onPress={() => { resetFlow(); router.replace(`/booking/${bookingId}` as any); }}
                 activeOpacity={0.85}
               >
-                <Text style={styles.btnText}>View Booking</Text>
+                <Text style={styles.btnText}>{t("viewBooking")}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.btn, { backgroundColor: colors.primary }]}
                 onPress={handleGetDirections}
                 activeOpacity={0.85}
               >
-                <Text style={styles.btnText}>Get Directions</Text>
+                <Text style={styles.btnText}>{t("getDirections")}</Text>
               </TouchableOpacity>
             </View>
           </Animated.View>

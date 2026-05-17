@@ -13,8 +13,10 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBookingFlow } from "../../context/BookingFlowContext";
 import { api } from "../../lib/api";
+import { useLanguage } from "../../context/LanguageContext";
 import { useColors } from "../../hooks/useColors";
 import { useCurrency } from "../../hooks/useCurrency";
+import { useRTL } from "../../hooks/useRTL";
 
 const GRADE_TYPES = ["All", "Synthetic", "Semi-Synthetic", "Mineral"];
 
@@ -53,6 +55,8 @@ export default function OilSelectionScreen() {
   const { formatPrice } = useCurrency();
   const insets = useSafeAreaInsets();
   const { flow, setOil } = useBookingFlow();
+  const { t } = useLanguage();
+  const rtl = useRTL();
 
   const [apiOilBrands, setApiOilBrands] = useState<ApiOilBrand[]>([]);
   const [recommendedBrands, setRecommendedBrands] = useState<ApiOilBrand[]>([]);
@@ -157,16 +161,16 @@ export default function OilSelectionScreen() {
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       {/* Header */}
-      <View style={[styles.header, { paddingTop: insets.top + 16, backgroundColor: colors.primary }]}>
+      <View style={[styles.header, { paddingTop: insets.top + 16, backgroundColor: colors.primary, flexDirection: rtl.row }]}>
         <TouchableOpacity
           style={[styles.backBtn, { backgroundColor: "rgba(255,255,255,0.2)" }]}
           onPress={() => router.canGoBack() ? router.back() : router.replace("/booking/select-vehicle")}
         >
-          <Feather name="arrow-left" size={18} color="#fff" />
+          <Feather name={rtl.backArrow} size={18} color="#fff" />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
-          <Text style={styles.step}>Step 2 of 5</Text>
-          <Text style={styles.title}>Choose Engine Oil</Text>
+          <Text style={[styles.step, { textAlign: rtl.textAlign }]}>{t("step2of5")}</Text>
+          <Text style={[styles.title, { textAlign: rtl.textAlign }]}>{t("chooseOil")}</Text>
         </View>
       </View>
 
@@ -187,32 +191,32 @@ export default function OilSelectionScreen() {
       >
         {/* Recommendation banner */}
         <TouchableOpacity
-          style={[styles.recBanner, { backgroundColor: colors.accent }]}
+          style={[styles.recBanner, { backgroundColor: colors.accent, flexDirection: rtl.row }]}
           onPress={handleOpenRecommendation}
           activeOpacity={0.88}
         >
-          <View style={styles.recBannerLeft}>
+          <View style={[styles.recBannerLeft, { flexDirection: rtl.row }]}>
             <View style={styles.recShield}>
               <Feather name="shield" size={22} color="#fff" />
               <Feather name="check" size={11} color="#fff" style={styles.shieldCheck} />
             </View>
             <View>
-              <Text style={styles.recBannerTitle}>Not sure which oil is right?</Text>
-              <Text style={styles.recBannerSub}>
-                Get AI-matched recommendation for your {flow.vehicle?.brand ?? "car"}
+              <Text style={[styles.recBannerTitle, { textAlign: rtl.textAlign }]}>{t("notSureOil")}</Text>
+              <Text style={[styles.recBannerSub, { textAlign: rtl.textAlign }]}>
+                {t("aiMatchedRec")} {flow.vehicle?.brand ?? ""}
               </Text>
             </View>
           </View>
           <View style={[styles.recBannerBtn, { backgroundColor: "rgba(255,255,255,0.25)" }]}>
-            <Text style={styles.recBannerBtnText}>Recommend</Text>
+            <Text style={styles.recBannerBtnText}>{t("recommend")}</Text>
           </View>
         </TouchableOpacity>
 
         {selectedOil && (
-          <View style={[styles.selectedBanner, { backgroundColor: colors.successLight, borderColor: colors.success }]}>
+          <View style={[styles.selectedBanner, { backgroundColor: colors.successLight, borderColor: colors.success, flexDirection: rtl.row }]}>
             <Feather name="check-circle" size={16} color={colors.success} />
             <Text style={[styles.selectedBannerText, { color: colors.success }]}>
-              Selected: {selectedOil.brandName} {selectedOil.grade.grade} — {formatPrice(selectedOil.grade.price)}
+              {t("selected")}: {selectedOil.brandName} {selectedOil.grade.grade} — {formatPrice(selectedOil.grade.price)}
             </Text>
           </View>
         )}
@@ -220,7 +224,7 @@ export default function OilSelectionScreen() {
         {/* Divider */}
         <View style={styles.orRow}>
           <View style={[styles.orLine, { backgroundColor: colors.border }]} />
-          <Text style={[styles.orText, { color: colors.mutedForeground }]}>Select Oil Manually</Text>
+          <Text style={[styles.orText, { color: colors.mutedForeground }]}>{t("selectOilManually")}</Text>
           <View style={[styles.orLine, { backgroundColor: colors.border }]} />
         </View>
 
@@ -269,8 +273,8 @@ export default function OilSelectionScreen() {
           })}
         </ScrollView>
 
-        <Text style={[styles.resultCount, { color: colors.mutedForeground }]}>
-          {filteredOils.length} oil{filteredOils.length !== 1 ? "s" : ""} available
+        <Text style={[styles.resultCount, { color: colors.mutedForeground, textAlign: rtl.textAlign }]}>
+          {filteredOils.length} {t("oilsAvailable")}
         </Text>
 
         {/* Oil list */}
@@ -334,20 +338,20 @@ export default function OilSelectionScreen() {
       {/* Footer */}
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16, backgroundColor: colors.background, borderTopColor: colors.border }]}>
         {selectedOil && (
-          <View style={styles.footerSummary}>
-            <Text style={[styles.footerLabel, { color: colors.mutedForeground }]}>Oil cost</Text>
+          <View style={[styles.footerSummary, { flexDirection: rtl.row }]}>
+            <Text style={[styles.footerLabel, { color: colors.mutedForeground }]}>{t("oilCost")}</Text>
             <Text style={[styles.footerPrice, { color: colors.primary }]}>{formatPrice(selectedOil.grade.price)}</Text>
           </View>
         )}
         <TouchableOpacity
-          style={[styles.continueBtn, { backgroundColor: selectedOil ? colors.primary : colors.muted }]}
+          style={[styles.continueBtn, { backgroundColor: selectedOil ? colors.primary : colors.muted, flexDirection: rtl.row }]}
           onPress={handleContinue}
           disabled={!selectedOil}
         >
           <Text style={[styles.continueBtnText, { color: selectedOil ? "#fff" : colors.mutedForeground }]}>
-            Find Providers
+            {t("findProviders")}
           </Text>
-          <Feather name="arrow-right" size={18} color={selectedOil ? "#fff" : colors.mutedForeground} />
+          <Feather name={rtl.forwardArrow} size={18} color={selectedOil ? "#fff" : colors.mutedForeground} />
         </TouchableOpacity>
       </View>
 
@@ -362,9 +366,9 @@ export default function OilSelectionScreen() {
                 <Feather name="shield" size={28} color={colors.primary} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={[styles.modalTitle, { color: colors.foreground }]}>Best Match for Your Car</Text>
-                <Text style={[styles.modalSub, { color: colors.mutedForeground }]}>
-                  Based on {flow.vehicle?.brand} {flow.vehicle?.model} specs
+                <Text style={[styles.modalTitle, { color: colors.foreground, textAlign: rtl.textAlign }]}>{t("bestMatch")}</Text>
+                <Text style={[styles.modalSub, { color: colors.mutedForeground, textAlign: rtl.textAlign }]}>
+                  {flow.vehicle?.brand} {flow.vehicle?.model}
                 </Text>
               </View>
               <TouchableOpacity onPress={() => setShowRecModal(false)}>
@@ -393,8 +397,8 @@ export default function OilSelectionScreen() {
                         {recModalOil.grade.type} • {recModalOil.grade.quantity}
                       </Text>
                       <View style={styles.bestMatchFeatures}>
-                        {["Engine protection", "Low viscosity", "Fuel efficient"].map((f) => (
-                          <View key={f} style={styles.featureRow}>
+                        {([t("engineProtection"), t("lowViscosity"), t("fuelEfficient")] as string[]).map((f) => (
+                          <View key={f} style={[styles.featureRow, { flexDirection: rtl.row }]}>
                             <Feather name="check" size={11} color={colors.success} />
                             <Text style={[styles.featureText, { color: colors.mutedForeground }]}>{f}</Text>
                           </View>
@@ -411,13 +415,13 @@ export default function OilSelectionScreen() {
                     onPress={() => handleUseRecommended(recModalOil)}
                   >
                     <Feather name="check-circle" size={16} color="#fff" />
-                    <Text style={styles.useThisBtnText}>Use This Oil</Text>
+                    <Text style={styles.useThisBtnText}>{t("useThisOil")}</Text>
                   </TouchableOpacity>
                 </View>
               )}
 
               {/* Other options */}
-              <Text style={[styles.altTitle, { color: colors.foreground }]}>Other Suitable Options</Text>
+              <Text style={[styles.altTitle, { color: colors.foreground, textAlign: rtl.textAlign }]}>{t("otherSuitable")}</Text>
               {recAlternatives.map((alt) => {
                 const tc = typeColor(alt.grade.type);
                 return (
@@ -444,12 +448,12 @@ export default function OilSelectionScreen() {
               })}
 
               {/* Why recommended */}
-              <View style={[styles.whyCard, { backgroundColor: colors.accentLight, borderColor: colors.accent }]}>
+              <View style={[styles.whyCard, { backgroundColor: colors.accentLight, borderColor: colors.accent, flexDirection: rtl.row }]}>
                 <Feather name="info" size={16} color={colors.accent} />
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.whyTitle, { color: colors.accent }]}>Why this oil is recommended?</Text>
-                  <Text style={[styles.whyText, { color: colors.mutedForeground }]}>
-                    Our recommendation engine matches your vehicle's engine specs, manufacturer guidelines, and Saudi climate conditions to find the ideal oil grade and viscosity.
+                  <Text style={[styles.whyTitle, { color: colors.accent, textAlign: rtl.textAlign }]}>{t("whyRecommendedTitle")}</Text>
+                  <Text style={[styles.whyText, { color: colors.mutedForeground, textAlign: rtl.textAlign }]}>
+                    {t("whyRecommendedText")}
                   </Text>
                 </View>
               </View>
@@ -460,7 +464,7 @@ export default function OilSelectionScreen() {
                 style={[styles.chooseManuBtn, { borderColor: colors.border }]}
                 onPress={() => setShowRecModal(false)}
               >
-                <Text style={[styles.chooseManuText, { color: colors.foreground }]}>Choose Manually</Text>
+                <Text style={[styles.chooseManuText, { color: colors.foreground }]}>{t("chooseManually")}</Text>
               </TouchableOpacity>
             </View>
           </View>

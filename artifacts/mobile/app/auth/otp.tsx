@@ -15,8 +15,10 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "../../context/AppContext";
+import { useLanguage } from "../../context/LanguageContext";
 import { useColors } from "../../hooks/useColors";
 import { useResponsive } from "../../hooks/useResponsive";
+import { useRTL } from "../../hooks/useRTL";
 
 const OTP_LENGTH = 6;
 const MOCK_OTP = "123456";
@@ -26,6 +28,8 @@ export default function OTPScreen() {
   const insets = useSafeAreaInsets();
   const { phone } = useLocalSearchParams<{ phone: string }>();
   const { login } = useApp();
+  const { t } = useLanguage();
+  const rtl = useRTL();
 
   const [digits, setDigits] = useState<string[]>(Array(OTP_LENGTH).fill(""));
   const [error, setError] = useState("");
@@ -140,7 +144,7 @@ export default function OTPScreen() {
           style={[styles.backBtn, { backgroundColor: colors.muted }]}
           onPress={() => router.back()}
         >
-          <Text style={[styles.backText, { color: colors.foreground }]}>← Back</Text>
+          <Text style={[styles.backText, { color: colors.foreground }]}>{t("back")}</Text>
         </TouchableOpacity>
 
         <View style={styles.content}>
@@ -148,12 +152,12 @@ export default function OTPScreen() {
             <Text style={styles.lockEmoji}>🔐</Text>
           </View>
 
-          <Text style={[styles.heading, { color: colors.foreground }]}>Enter OTP</Text>
+          <Text style={[styles.heading, { color: colors.foreground, textAlign: rtl.textAlign }]}>{t("verifyNumber")}</Text>
           <Text style={[styles.subheading, { color: colors.mutedForeground }]}>
-            We sent a 6-digit code to{"\n"}
+            {t("otpSent")}{"\n"}
             <Text style={[styles.phone, { color: colors.foreground }]}>{phone}</Text>
           </Text>
-          <Text style={[styles.hint, { color: colors.accent }]}>Demo: use 123456</Text>
+          <Text style={[styles.hint, { color: colors.accent }]}>{t("otpHint")}</Text>
 
           <View style={styles.otpRow}>
             {digits.map((d, i) => {
@@ -216,7 +220,7 @@ export default function OTPScreen() {
                 },
               ]}
             >
-              {loading ? "Verifying..." : "Verify & Continue"}
+              {loading ? t("verifying") : t("verifyOtp")}
             </Text>
           </TouchableOpacity>
 
@@ -227,7 +231,7 @@ export default function OTPScreen() {
                 { color: timer > 0 ? colors.mutedForeground : colors.primary },
               ]}
             >
-              {timer > 0 ? `Resend OTP in ${timer}s` : "Resend OTP"}
+              {timer > 0 ? `${t("resendIn")} ${timer}s` : t("resendOtp")}
             </Text>
           </TouchableOpacity>
         </View>

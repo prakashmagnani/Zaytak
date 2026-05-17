@@ -13,26 +13,28 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "../../context/AppContext";
+import { useLanguage } from "../../context/LanguageContext";
 import { useBookingFlow } from "../../context/BookingFlowContext";
 import { useColors } from "../../hooks/useColors";
 import { useResponsive } from "../../hooks/useResponsive";
+import { useRTL } from "../../hooks/useRTL";
 
 const BANNERS = [
-  { id: "1", image: require("../../assets/images/banner1.png"), title: "Free Oil Filter", sub: "With every oil change this month" },
-  { id: "2", image: require("../../assets/images/banner2.png"), title: "Premium Oils", sub: "Shell, Castrol & Mobil 1 in stock" },
+  { id: "1", image: require("../../assets/images/banner1.png"), titleKey: "freeOilFilter" as const, subKey: "freeOilFilterSub" as const },
+  { id: "2", image: require("../../assets/images/banner2.png"), titleKey: "premiumOils" as const, subKey: "premiumOilsSub" as const },
 ];
 
-const SERVICES = [
-  { icon: "droplet", label: "Oil Change", color: "#1A6B35", bg: "#E8F5EC" },
-  { icon: "settings", label: "Engine Check", color: "#2563EB", bg: "#DBEAFE" },
-  { icon: "wind", label: "AC Filter", color: "#D97706", bg: "#FEF3C7" },
-  { icon: "tool", label: "Full Service", color: "#7C3AED", bg: "#EDE9FE" },
+const SERVICES_DEF = [
+  { icon: "droplet", labelKey: "oilChange" as const, color: "#1A6B35", bg: "#E8F5EC" },
+  { icon: "settings", labelKey: "engineCheck" as const, color: "#2563EB", bg: "#DBEAFE" },
+  { icon: "wind", labelKey: "acFilter" as const, color: "#D97706", bg: "#FEF3C7" },
+  { icon: "tool", labelKey: "fullService" as const, color: "#7C3AED", bg: "#EDE9FE" },
 ];
 
-const TIPS = [
-  { icon: "droplet", title: "Change oil every 5,000 km", sub: "Keep your engine healthy" },
-  { icon: "thermometer", title: "Monitor engine temperature", sub: "Avoid overheating damage" },
-  { icon: "alert-triangle", title: "Low oil pressure?", sub: "Book a check-up now" },
+const TIPS_DEF = [
+  { icon: "droplet", titleKey: "tip1Title" as const, subKey: "tip1Sub" as const },
+  { icon: "thermometer", titleKey: "tip2Title" as const, subKey: "tip2Sub" as const },
+  { icon: "alert-triangle", titleKey: "tip3Title" as const, subKey: "tip3Sub" as const },
 ];
 
 export default function HomeScreen() {
@@ -41,6 +43,8 @@ export default function HomeScreen() {
   const { width, isSmallScreen } = useResponsive();
   const { profile, vehicles, bookings } = useApp();
   const { setVehicle, resetFlow } = useBookingFlow();
+  const { t, isRTL } = useLanguage();
+  const rtl = useRTL();
   const [activeBanner, setActiveBanner] = useState(0);
   const flatRef = useRef<FlatList>(null);
 
@@ -50,6 +54,7 @@ export default function HomeScreen() {
   const firstName = profile?.name ? profile.name.split(" ")[0] : null;
   const pendingBookings = bookings.filter((b) => b.status === "Pending" || b.status === "Accepted").length;
   const activeBookings = bookings.filter((b) => b.status === "InProgress").length;
+  const activeCount = pendingBookings + activeBookings;
 
   const handleStartBooking = () => {
     resetFlow();
@@ -71,14 +76,14 @@ export default function HomeScreen() {
       showsVerticalScrollIndicator={false}
     >
       {/* Header */}
-      <View style={[styles.header, { paddingTop: insets.top + 14, backgroundColor: colors.primary }]}>
+      <View style={[styles.header, { paddingTop: insets.top + 14, backgroundColor: colors.primary, flexDirection: rtl.row }]}>
         <View style={styles.headerLeft}>
-          <View style={styles.locationRow}>
+          <View style={[styles.locationRow, { flexDirection: rtl.row }]}>
             <Feather name="map-pin" size={13} color="rgba(255,255,255,0.75)" />
-            <Text style={styles.location}>Baghdad, Iraq</Text>
+            <Text style={styles.location}>{t("locationLabel")}</Text>
           </View>
-          <Text style={styles.greeting}>
-            {firstName ? `Hi, ${firstName} 👋` : "Welcome to Zaytak"}
+          <Text style={[styles.greeting, { textAlign: rtl.textAlign }]}>
+            {firstName ? (isRTL ? `أهلاً، ${firstName} 👋` : `Hi, ${firstName} 👋`) : t("home")}
           </Text>
         </View>
         <TouchableOpacity
@@ -86,27 +91,27 @@ export default function HomeScreen() {
           onPress={() => router.push("/(tabs)/bookings" as any)}
         >
           <Feather name="bell" size={20} color="#fff" />
-          {(pendingBookings + activeBookings) > 0 && (
+          {activeCount > 0 && (
             <View style={styles.badge}>
-              <Text style={styles.badgeText}>{pendingBookings + activeBookings}</Text>
+              <Text style={styles.badgeText}>{activeCount}</Text>
             </View>
           )}
         </TouchableOpacity>
       </View>
 
       {/* Hero CTA */}
-      <View style={[styles.hero, { backgroundColor: colors.primary }]}>
+      <View style={[styles.hero, { backgroundColor: colors.primary, flexDirection: rtl.row }]}>
         <View style={styles.heroContent}>
-          <Text style={styles.heroLabel}>ON-DEMAND SERVICE</Text>
-          <Text style={[styles.heroTitle, isSmallScreen && styles.heroTitleSm]}>Engine Oil Change</Text>
-          <Text style={styles.heroSub}>Quick & reliable service near you</Text>
+          <Text style={[styles.heroLabel, { textAlign: rtl.textAlign }]}>{t("onDemandService")}</Text>
+          <Text style={[styles.heroTitle, isSmallScreen && styles.heroTitleSm, { textAlign: rtl.textAlign }]}>{t("engineOilChange")}</Text>
+          <Text style={[styles.heroSub, { textAlign: rtl.textAlign }]}>{t("quickReliable")}</Text>
           <TouchableOpacity
-            style={[styles.heroBtn, { backgroundColor: colors.accent }]}
+            style={[styles.heroBtn, { backgroundColor: colors.accent, alignSelf: isRTL ? "flex-end" : "flex-start" }]}
             onPress={handleStartBooking}
             activeOpacity={0.88}
           >
             <Feather name="zap" size={16} color="#fff" />
-            <Text style={styles.heroBtnText}>Start Booking</Text>
+            <Text style={styles.heroBtnText}>{t("startBooking")}</Text>
           </TouchableOpacity>
         </View>
         {!isSmallScreen && (
@@ -120,43 +125,39 @@ export default function HomeScreen() {
       </View>
 
       {/* Active Booking Alert */}
-      {(pendingBookings + activeBookings) > 0 && (
+      {activeCount > 0 && (
         <View style={{ paddingHorizontal: 20, marginTop: 16 }}>
           <TouchableOpacity
-            style={[styles.activeAlert, { backgroundColor: colors.primaryLight, borderColor: colors.primary }]}
+            style={[styles.activeAlert, { backgroundColor: colors.primaryLight, borderColor: colors.primary, flexDirection: rtl.row }]}
             onPress={() => router.push("/(tabs)/bookings" as any)}
           >
             <View style={[styles.activeAlertDot, { backgroundColor: colors.primary }]} />
             <View style={{ flex: 1 }}>
-              <Text style={[styles.activeAlertText, { color: colors.primary }]}>
-                {pendingBookings + activeBookings} active booking{(pendingBookings + activeBookings) > 1 ? "s" : ""}
+              <Text style={[styles.activeAlertText, { color: colors.primary, textAlign: rtl.textAlign }]}>
+                {activeCount} {activeCount === 1 ? t("activeBookingOne") : t("activeBookingMany")}
               </Text>
-              <Text style={[styles.activeAlertSub, { color: colors.mutedForeground }]}>Tap to track status</Text>
+              <Text style={[styles.activeAlertSub, { color: colors.mutedForeground, textAlign: rtl.textAlign }]}>{t("tapToTrack")}</Text>
             </View>
-            <Feather name="chevron-right" size={16} color={colors.primary} />
+            <Feather name={rtl.chevron} size={16} color={colors.primary} />
           </TouchableOpacity>
         </View>
       )}
 
       {/* Services grid */}
       <View style={{ paddingHorizontal: 20, marginTop: 24 }}>
-        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Our Services</Text>
-        <View style={styles.servicesGrid}>
-          {SERVICES.map((s) => (
+        <Text style={[styles.sectionTitle, { color: colors.foreground, textAlign: rtl.textAlign }]}>{t("ourServices")}</Text>
+        <View style={[styles.servicesGrid, { flexDirection: rtl.row }]}>
+          {SERVICES_DEF.map((s) => (
             <TouchableOpacity
-              key={s.label}
+              key={s.labelKey}
               style={[styles.serviceCard, { backgroundColor: colors.card, borderColor: colors.border }]}
-              onPress={s.label === "Oil Change" ? handleStartBooking : undefined}
+              onPress={s.labelKey === "oilChange" ? handleStartBooking : undefined}
               activeOpacity={0.85}
             >
-              <View style={[
-                styles.serviceIcon,
-                isSmallScreen && styles.serviceIconSm,
-                { backgroundColor: s.bg },
-              ]}>
+              <View style={[styles.serviceIcon, isSmallScreen && styles.serviceIconSm, { backgroundColor: s.bg }]}>
                 <Feather name={s.icon as any} size={isSmallScreen ? 18 : 22} color={s.color} />
               </View>
-              <Text style={[styles.serviceLabel, { color: colors.foreground }]}>{s.label}</Text>
+              <Text style={[styles.serviceLabel, { color: colors.foreground }]}>{t(s.labelKey)}</Text>
             </TouchableOpacity>
           ))}
         </View>
@@ -164,8 +165,8 @@ export default function HomeScreen() {
 
       {/* Banners */}
       <View style={{ marginTop: 24 }}>
-        <View style={[styles.sectionHeader, { paddingHorizontal: 20 }]}>
-          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Offers & Promotions</Text>
+        <View style={[styles.sectionHeader, { paddingHorizontal: 20, flexDirection: rtl.row }]}>
+          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{t("offersPromos")}</Text>
         </View>
         <FlatList
           ref={flatRef}
@@ -181,14 +182,11 @@ export default function HomeScreen() {
             setActiveBanner(Math.max(0, Math.min(idx, BANNERS.length - 1)));
           }}
           renderItem={({ item }) => (
-            <TouchableOpacity
-              style={[styles.bannerCard, { width: BANNER_ITEM_WIDTH }]}
-              activeOpacity={0.9}
-            >
+            <TouchableOpacity style={[styles.bannerCard, { width: BANNER_ITEM_WIDTH }]} activeOpacity={0.9}>
               <Image source={item.image} style={styles.bannerImage} contentFit="cover" />
               <View style={styles.bannerOverlay}>
-                <Text style={styles.bannerTitle}>{item.title}</Text>
-                <Text style={styles.bannerSub}>{item.sub}</Text>
+                <Text style={[styles.bannerTitle, { textAlign: rtl.textAlign }]}>{t(item.titleKey)}</Text>
+                <Text style={[styles.bannerSub, { textAlign: rtl.textAlign }]}>{t(item.subKey)}</Text>
               </View>
             </TouchableOpacity>
           )}
@@ -198,10 +196,7 @@ export default function HomeScreen() {
           {BANNERS.map((_, i) => (
             <View
               key={i}
-              style={[
-                styles.dot,
-                { backgroundColor: i === activeBanner ? colors.primary : colors.border, width: i === activeBanner ? 18 : 6 },
-              ]}
+              style={[styles.dot, { backgroundColor: i === activeBanner ? colors.primary : colors.border, width: i === activeBanner ? 18 : 6 }]}
             />
           ))}
         </View>
@@ -209,10 +204,10 @@ export default function HomeScreen() {
 
       {/* My Garage */}
       <View style={{ paddingHorizontal: 20, marginTop: 24 }}>
-        <View style={styles.sectionHeader}>
-          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>My Garage</Text>
+        <View style={[styles.sectionHeader, { flexDirection: rtl.row }]}>
+          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{t("myGarage")}</Text>
           <TouchableOpacity onPress={() => router.push("/(tabs)/garage" as any)}>
-            <Text style={[styles.seeAll, { color: colors.primary }]}>See all</Text>
+            <Text style={[styles.seeAll, { color: colors.primary }]}>{t("seeAll")}</Text>
           </TouchableOpacity>
         </View>
         {vehicles.length === 0 ? (
@@ -223,10 +218,8 @@ export default function HomeScreen() {
             <View style={[styles.emptyGarageIcon, { backgroundColor: colors.primaryLight }]}>
               <Feather name="plus-circle" size={24} color={colors.primary} />
             </View>
-            <Text style={[styles.emptyGarageText, { color: colors.foreground }]}>Add your first vehicle</Text>
-            <Text style={[styles.emptyGarageSub, { color: colors.mutedForeground }]}>
-              Add your car to get started with bookings
-            </Text>
+            <Text style={[styles.emptyGarageText, { color: colors.foreground }]}>{t("addFirstVehicle")}</Text>
+            <Text style={[styles.emptyGarageSub, { color: colors.mutedForeground }]}>{t("addVehicleToStart")}</Text>
           </TouchableOpacity>
         ) : (
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -249,7 +242,7 @@ export default function HomeScreen() {
                 <Text style={[styles.vehicleYear, { color: colors.mutedForeground }]}>{v.year}</Text>
                 <Text style={[styles.vehiclePlate, { color: colors.primary }]}>{v.plateNumber}</Text>
                 <View style={[styles.bookNowBtn, { backgroundColor: colors.primaryLight }]}>
-                  <Text style={[styles.bookNowText, { color: colors.primary }]}>Book Now</Text>
+                  <Text style={[styles.bookNowText, { color: colors.primary }]}>{t("bookNow")}</Text>
                 </View>
               </TouchableOpacity>
             ))}
@@ -258,7 +251,7 @@ export default function HomeScreen() {
               onPress={() => router.push("/vehicle/add")}
             >
               <Feather name="plus" size={24} color={colors.mutedForeground} />
-              <Text style={[styles.addVehicleText, { color: colors.mutedForeground }]}>Add Vehicle</Text>
+              <Text style={[styles.addVehicleText, { color: colors.mutedForeground }]}>{t("addVehicle")}</Text>
             </TouchableOpacity>
           </ScrollView>
         )}
@@ -266,18 +259,18 @@ export default function HomeScreen() {
 
       {/* Tips */}
       <View style={{ paddingHorizontal: 20, marginTop: 24 }}>
-        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Maintenance Tips</Text>
+        <Text style={[styles.sectionTitle, { color: colors.foreground, textAlign: rtl.textAlign }]}>{t("maintenanceTips")}</Text>
         <View style={styles.tipsCol}>
-          {TIPS.map((t) => (
-            <View key={t.title} style={[styles.tipCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          {TIPS_DEF.map((tip) => (
+            <View key={tip.titleKey} style={[styles.tipCard, { backgroundColor: colors.card, borderColor: colors.border, flexDirection: rtl.row }]}>
               <View style={[styles.tipIcon, { backgroundColor: colors.primaryLight }]}>
-                <Feather name={t.icon as any} size={18} color={colors.primary} />
+                <Feather name={tip.icon as any} size={18} color={colors.primary} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={[styles.tipTitle, { color: colors.foreground }]}>{t.title}</Text>
-                <Text style={[styles.tipSub, { color: colors.mutedForeground }]}>{t.sub}</Text>
+                <Text style={[styles.tipTitle, { color: colors.foreground, textAlign: rtl.textAlign }]}>{t(tip.titleKey)}</Text>
+                <Text style={[styles.tipSub, { color: colors.mutedForeground, textAlign: rtl.textAlign }]}>{t(tip.subKey)}</Text>
               </View>
-              <Feather name="chevron-right" size={16} color={colors.border} />
+              <Feather name={rtl.chevron} size={16} color={colors.border} />
             </View>
           ))}
         </View>
@@ -289,14 +282,13 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   header: {
-    flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "flex-end",
     paddingHorizontal: 20,
     paddingBottom: 0,
   },
   headerLeft: { gap: 4, paddingBottom: 0 },
-  locationRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+  locationRow: { alignItems: "center", gap: 4 },
   location: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(255,255,255,0.75)" },
   greeting: { fontSize: 22, fontFamily: "Inter_700Bold", color: "#fff" },
   notifBtn: {
@@ -320,9 +312,7 @@ const styles = StyleSheet.create({
   },
   badgeText: { fontSize: 9, fontFamily: "Inter_700Bold", color: "#fff" },
 
-  // Hero
   hero: {
-    flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 20,
     paddingTop: 16,
@@ -340,7 +330,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderRadius: 12,
-    alignSelf: "flex-start",
     shadowColor: "#F97316",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.35,
@@ -367,7 +356,6 @@ const styles = StyleSheet.create({
   },
 
   activeAlert: {
-    flexDirection: "row",
     alignItems: "center",
     gap: 10,
     padding: 14,
@@ -378,11 +366,11 @@ const styles = StyleSheet.create({
   activeAlertText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
   activeAlertSub: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 1 },
 
-  sectionHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 14 },
+  sectionHeader: { justifyContent: "space-between", alignItems: "center", marginBottom: 14 },
   sectionTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold", marginBottom: 14 },
   seeAll: { fontSize: 13, fontFamily: "Inter_500Medium" },
 
-  servicesGrid: { flexDirection: "row", gap: 12 },
+  servicesGrid: { gap: 12 },
   serviceCard: {
     flex: 1,
     alignItems: "center",
@@ -466,7 +454,6 @@ const styles = StyleSheet.create({
 
   tipsCol: { gap: 10 },
   tipCard: {
-    flexDirection: "row",
     alignItems: "center",
     gap: 14,
     padding: 14,

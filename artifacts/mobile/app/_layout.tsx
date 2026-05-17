@@ -18,6 +18,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AppProvider, useApp } from "../context/AppContext";
 import { ActivityIndicator, View } from "react-native";
 import { BookingFlowProvider } from "../context/BookingFlowContext";
+import { LanguageProvider } from "../context/LanguageContext";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -82,15 +83,17 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <ErrorBoundary>
         <QueryClientProvider client={queryClient}>
-          <AppProvider>
-            <BookingFlowProvider>
-              <GestureHandlerRootView>
-                <KeyboardProvider>
-                  <RootLayoutNav />
-                </KeyboardProvider>
-              </GestureHandlerRootView>
-            </BookingFlowProvider>
-          </AppProvider>
+          <LanguageProvider>
+            <AppProvider>
+              <BookingFlowProvider>
+                <GestureHandlerRootView>
+                  <KeyboardProvider>
+                    <RootLayoutNav />
+                  </KeyboardProvider>
+                </GestureHandlerRootView>
+              </BookingFlowProvider>
+            </AppProvider>
+          </LanguageProvider>
         </QueryClientProvider>
       </ErrorBoundary>
     </SafeAreaProvider>

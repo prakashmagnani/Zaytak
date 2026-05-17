@@ -5,31 +5,47 @@ import { FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import BookingCard from "../../components/BookingCard";
 import { useApp } from "../../context/AppContext";
+import { useLanguage } from "../../context/LanguageContext";
 import { useColors } from "../../hooks/useColors";
+import { useRTL } from "../../hooks/useRTL";
 
-const FILTERS = ["All", "Pending", "Accepted", "InProgress", "Completed", "Rejected"] as const;
+const FILTER_KEYS = ["All", "Pending", "Accepted", "InProgress", "Completed", "Rejected"] as const;
 
 export default function BookingsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { bookings } = useApp();
+  const { t, isRTL } = useLanguage();
+  const rtl = useRTL();
   const [filter, setFilter] = useState<string>("All");
 
   const filtered = filter === "All" ? bookings : bookings.filter((b) => b.status === filter);
 
+  const filterLabel = (key: string) => {
+    const map: Record<string, string> = {
+      All: t("filterAll"),
+      Pending: t("filterPending"),
+      Accepted: t("filterAccepted"),
+      InProgress: t("filterInProgress"),
+      Completed: t("filterCompleted"),
+      Rejected: t("filterRejected"),
+    };
+    return map[key] ?? key;
+  };
+
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       <View style={[styles.header, { paddingTop: insets.top + 16, backgroundColor: colors.primary }]}>
-        <Text style={styles.title}>My Bookings</Text>
-        <Text style={styles.count}>{bookings.length} total</Text>
+        <Text style={[styles.title, { textAlign: rtl.textAlign }]}>{t("myBookings")}</Text>
+        <Text style={[styles.count, { textAlign: rtl.textAlign }]}>{bookings.length} {t("total")}</Text>
       </View>
 
       <View style={[styles.filterWrap, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
         <FlatList
-          data={FILTERS}
+          data={FILTER_KEYS}
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filters}
+          contentContainerStyle={[styles.filters, isRTL && { flexDirection: "row-reverse" }]}
           renderItem={({ item }) => (
             <TouchableOpacity
               style={[
@@ -44,7 +60,7 @@ export default function BookingsScreen() {
                   { color: filter === item ? colors.primaryForeground : colors.mutedForeground },
                 ]}
               >
-                {item === "InProgress" ? "In Progress" : item}
+                {filterLabel(item)}
               </Text>
             </TouchableOpacity>
           )}
@@ -67,11 +83,11 @@ export default function BookingsScreen() {
             <View style={[styles.emptyIcon, { backgroundColor: colors.muted }]}>
               <Feather name="calendar" size={32} color={colors.mutedForeground} />
             </View>
-            <Text style={[styles.emptyTitle, { color: colors.foreground }]}>No bookings yet</Text>
+            <Text style={[styles.emptyTitle, { color: colors.foreground }]}>{t("noBookingsYet")}</Text>
             <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>
               {filter === "All"
-                ? "Book your first oil change to get started"
-                : `No ${filter.toLowerCase()} bookings`}
+                ? t("bookFirstOilChange")
+                : t("noBookingsFiltered")}
             </Text>
             {filter === "All" && (
               <TouchableOpacity
@@ -79,7 +95,7 @@ export default function BookingsScreen() {
                 onPress={() => router.push("/(tabs)")}
               >
                 <Text style={[styles.bookBtnText, { color: colors.primaryForeground }]}>
-                  Book Now
+                  {t("bookNow")}
                 </Text>
               </TouchableOpacity>
             )}
@@ -122,4 +138,5 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   bookBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
+  bookNow: {},
 });

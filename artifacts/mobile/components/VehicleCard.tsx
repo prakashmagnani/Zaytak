@@ -3,6 +3,7 @@ import React from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Vehicle } from "../context/AppContext";
 import { useColors } from "../hooks/useColors";
+import { useRTL } from "../hooks/useRTL";
 
 interface Props {
   vehicle: Vehicle;
@@ -21,6 +22,7 @@ const FUEL_ICONS: Record<string, string> = {
 
 export default function VehicleCard({ vehicle, selected, onSelect, onDelete, onEdit, selectable }: Props) {
   const colors = useColors();
+  const rtl = useRTL();
 
   return (
     <TouchableOpacity
@@ -30,12 +32,13 @@ export default function VehicleCard({ vehicle, selected, onSelect, onDelete, onE
           backgroundColor: colors.card,
           borderColor: selected ? colors.primary : colors.border,
           borderWidth: selected ? 2 : 1,
+          flexDirection: rtl.row,
         },
       ]}
       onPress={onSelect}
       activeOpacity={0.8}
     >
-      <View style={styles.left}>
+      <View style={[styles.left, { flexDirection: rtl.row }]}>
         {selectable && (
           <View
             style={[
@@ -53,13 +56,13 @@ export default function VehicleCard({ vehicle, selected, onSelect, onDelete, onE
           <Feather name="truck" size={20} color={colors.primary} />
         </View>
         <View style={styles.info}>
-          <Text style={[styles.name, { color: colors.foreground }]} numberOfLines={1}>
+          <Text style={[styles.name, { color: colors.foreground, textAlign: rtl.textAlign }]} numberOfLines={1}>
             {vehicle.name || `${vehicle.brand} ${vehicle.model}`}
           </Text>
-          <Text style={[styles.detail, { color: colors.mutedForeground }]}>
+          <Text style={[styles.detail, { color: colors.mutedForeground, textAlign: rtl.textAlign }]}>
             {vehicle.brand} • {vehicle.year} • {vehicle.plateNumber}
           </Text>
-          <View style={styles.tags}>
+          <View style={[styles.tags, { flexDirection: rtl.row }]}>
             <View style={[styles.tag, { backgroundColor: colors.accentLight }]}>
               <Feather
                 name={(FUEL_ICONS[vehicle.fuelType] as any) || "droplet"}
@@ -82,7 +85,7 @@ export default function VehicleCard({ vehicle, selected, onSelect, onDelete, onE
       </View>
 
       {(onEdit || onDelete) && (
-        <View style={styles.actions}>
+        <View style={[styles.actions, { flexDirection: rtl.row }]}>
           {onEdit && (
             <TouchableOpacity
               style={[styles.actionBtn, { backgroundColor: colors.primaryLight }]}
@@ -111,7 +114,6 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: 14,
     padding: 14,
-    flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     marginBottom: 10,
@@ -122,7 +124,6 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   left: {
-    flexDirection: "row",
     alignItems: "center",
     flex: 1,
     gap: 10,
@@ -160,7 +161,6 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_400Regular",
   },
   tags: {
-    flexDirection: "row",
     gap: 6,
     marginTop: 2,
     flexWrap: "wrap",
@@ -178,7 +178,6 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_500Medium",
   },
   actions: {
-    flexDirection: "row",
     gap: 6,
     marginLeft: 8,
   },

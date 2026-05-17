@@ -7,13 +7,17 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import VehicleCard from "../../components/VehicleCard";
 import { useApp, Vehicle } from "../../context/AppContext";
 import { useBookingFlow } from "../../context/BookingFlowContext";
+import { useLanguage } from "../../context/LanguageContext";
 import { useColors } from "../../hooks/useColors";
+import { useRTL } from "../../hooks/useRTL";
 
 export default function SelectVehicleScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { vehicles } = useApp();
   const { setVehicle, flow } = useBookingFlow();
+  const { t } = useLanguage();
+  const rtl = useRTL();
   const [selected, setSelected] = useState<Vehicle | null>(flow.vehicle);
 
   const handleContinue = () => {
@@ -25,16 +29,16 @@ export default function SelectVehicleScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { paddingTop: insets.top + 16 }]}>
+      <View style={[styles.header, { paddingTop: insets.top + 16, flexDirection: rtl.row }]}>
         <TouchableOpacity
           style={[styles.backBtn, { backgroundColor: colors.muted }]}
           onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)")}
         >
-          <Feather name="arrow-left" size={18} color={colors.foreground} />
+          <Feather name={rtl.backArrow} size={18} color={colors.foreground} />
         </TouchableOpacity>
         <View>
-          <Text style={[styles.step, { color: colors.primary }]}>Step 1 of 5</Text>
-          <Text style={[styles.title, { color: colors.foreground }]}>Select Vehicle</Text>
+          <Text style={[styles.step, { color: colors.primary }]}>{t("step1of5")}</Text>
+          <Text style={[styles.title, { color: colors.foreground }]}>{t("selectVehicle")}</Text>
         </View>
       </View>
 
@@ -42,8 +46,8 @@ export default function SelectVehicleScreen() {
         contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 120 }]}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-          Choose which vehicle needs an oil change
+        <Text style={[styles.hint, { color: colors.mutedForeground, textAlign: rtl.textAlign }]}>
+          {t("chooseVehicleHint")}
         </Text>
         {vehicles.map((v) => (
           <VehicleCard
@@ -55,24 +59,24 @@ export default function SelectVehicleScreen() {
           />
         ))}
         <TouchableOpacity
-          style={[styles.addVehicle, { borderColor: colors.primary }]}
+          style={[styles.addVehicle, { borderColor: colors.primary, flexDirection: rtl.row }]}
           onPress={() => router.push("/vehicle/add?from=booking")}
         >
           <Feather name="plus-circle" size={18} color={colors.primary} />
-          <Text style={[styles.addVehicleText, { color: colors.primary }]}>Add New Vehicle</Text>
+          <Text style={[styles.addVehicleText, { color: colors.primary }]}>{t("addVehicle")}</Text>
         </TouchableOpacity>
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16, backgroundColor: colors.background, borderTopColor: colors.border }]}>
         <TouchableOpacity
-          style={[styles.continueBtn, { backgroundColor: selected ? colors.primary : colors.muted }]}
+          style={[styles.continueBtn, { backgroundColor: selected ? colors.primary : colors.muted, flexDirection: rtl.row }]}
           onPress={handleContinue}
           disabled={!selected}
         >
           <Text style={[styles.continueBtnText, { color: selected ? colors.primaryForeground : colors.mutedForeground }]}>
-            Continue
+            {t("continue")}
           </Text>
-          <Feather name="arrow-right" size={18} color={selected ? colors.primaryForeground : colors.mutedForeground} />
+          <Feather name={rtl.forwardArrow} size={18} color={selected ? colors.primaryForeground : colors.mutedForeground} />
         </TouchableOpacity>
       </View>
     </View>
@@ -81,7 +85,7 @@ export default function SelectVehicleScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  header: { paddingHorizontal: 20, paddingBottom: 16, flexDirection: "row", alignItems: "center", gap: 14 },
+  header: { paddingHorizontal: 20, paddingBottom: 16, alignItems: "center", gap: 14 },
   backBtn: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
   step: { fontSize: 12, fontFamily: "Inter_500Medium" },
   title: { fontSize: 22, fontFamily: "Inter_700Bold" },

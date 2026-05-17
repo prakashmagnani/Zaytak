@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
   Alert,
+  Modal,
   ScrollView,
   StyleSheet,
   Text,
@@ -13,12 +14,16 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "../../context/AppContext";
+import { useLanguage } from "../../context/LanguageContext";
 import { useColors } from "../../hooks/useColors";
+import { useRTL } from "../../hooks/useRTL";
 
 export default function ProfileScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { profile, updateProfile, logout, bookings, vehicles } = useApp();
+  const { t, language, setLanguage, isRTL } = useLanguage();
+  const rtl = useRTL();
 
   const [name, setName] = useState(profile?.name ?? "");
   const [address, setAddress] = useState(profile?.address ?? "");
@@ -26,6 +31,7 @@ export default function ProfileScreen() {
   const [landmark, setLandmark] = useState(profile?.landmark ?? "");
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
+  const [showLangModal, setShowLangModal] = useState(false);
 
   useEffect(() => {
     setName(profile?.name ?? "");
@@ -36,14 +42,14 @@ export default function ProfileScreen() {
 
   const handleSave = async () => {
     if (!name.trim()) {
-      setError("Name is required");
+      setError(t("nameRequired"));
       return;
     }
     if (secondaryPhone.trim()) {
       const digits = secondaryPhone.replace(/\s/g, "");
       const valid = /^07[3-9]\d{8}$/.test(digits) || /^\+9647[3-9]\d{8}$/.test(digits);
       if (!valid) {
-        setError("Secondary phone must be a valid Iraqi number (e.g. 0791 234 5678)");
+        setError(t("invalidSecondaryPhone"));
         return;
       }
     }
@@ -55,10 +61,10 @@ export default function ProfileScreen() {
   };
 
   const handleLogout = () => {
-    Alert.alert("Log Out", "Are you sure you want to log out?", [
-      { text: "Cancel", style: "cancel" },
+    Alert.alert(t("logOut"), t("logOutConfirm"), [
+      { text: t("cancel"), style: "cancel" },
       {
-        text: "Log Out",
+        text: t("logOut"),
         style: "destructive",
         onPress: async () => {
           await logout();
@@ -72,11 +78,11 @@ export default function ProfileScreen() {
   const initials = name ? name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase() : "?";
 
   const ACCOUNT_ITEMS = [
-    { icon: "truck" as const, label: "My Vehicles", sub: `${vehicles.length} registered`, onPress: () => router.push("/(tabs)/garage" as any) },
-    { icon: "calendar" as const, label: "Booking History", sub: `${bookings.length} bookings`, onPress: () => router.push("/(tabs)/bookings" as any) },
-    { icon: "bell" as const, label: "Notifications", sub: "Manage alerts", onPress: () => {} },
-    { icon: "globe" as const, label: "Language", sub: "English", onPress: () => {} },
-    { icon: "shield" as const, label: "Privacy & Security", sub: "Data & permissions", onPress: () => {} },
+    { icon: "truck" as const, label: t("myVehicles"), sub: `${vehicles.length} ${t("vehicles").toLowerCase()}`, onPress: () => router.push("/(tabs)/garage" as any) },
+    { icon: "calendar" as const, label: t("bookingHistory"), sub: `${bookings.length} ${t("bookings").toLowerCase()}`, onPress: () => router.push("/(tabs)/bookings" as any) },
+    { icon: "bell" as const, label: t("notifications"), sub: t("manageAlerts"), onPress: () => {} },
+    { icon: "globe" as const, label: t("language"), sub: language === "ar" ? t("arabic") : t("english"), onPress: () => setShowLangModal(true) },
+    { icon: "shield" as const, label: t("privacySecurity"), sub: t("dataPermissions"), onPress: () => {} },
   ];
 
   return (
@@ -95,20 +101,20 @@ export default function ProfileScreen() {
             <Feather name="camera" size={12} color="#fff" />
           </TouchableOpacity>
         </View>
-        <Text style={styles.headerName}>{name || "Your Profile"}</Text>
+        <Text style={styles.headerName}>{name || t("profile")}</Text>
         <Text style={styles.headerPhone}>{profile?.phone ?? ""}</Text>
         <View style={[styles.memberBadge, { backgroundColor: "rgba(255,255,255,0.18)" }]}>
           <Feather name="award" size={11} color="rgba(255,255,255,0.9)" />
-          <Text style={styles.memberBadgeText}>Zaytak Member</Text>
+          <Text style={styles.memberBadgeText}>{t("zaytakMember")}</Text>
         </View>
       </View>
 
       {/* Stats row */}
       <View style={[styles.statsRow, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
         {[
-          { label: "Vehicles", value: vehicles.length, icon: "truck" as const, color: colors.primary },
-          { label: "Bookings", value: bookings.length, icon: "calendar" as const, color: colors.inProgress },
-          { label: "Completed", value: completedCount, icon: "check-circle" as const, color: colors.success },
+          { label: t("vehicles"), value: vehicles.length, icon: "truck" as const, color: colors.primary },
+          { label: t("bookings"), value: bookings.length, icon: "calendar" as const, color: colors.inProgress },
+          { label: t("completed"), value: completedCount, icon: "check-circle" as const, color: colors.success },
         ].map((s, i, arr) => (
           <View
             key={s.label}
@@ -123,21 +129,21 @@ export default function ProfileScreen() {
 
       {/* Personal Details */}
       <View style={styles.section}>
-        <View style={styles.sectionHeader}>
-          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Personal Details</Text>
+        <View style={[styles.sectionHeader, { flexDirection: rtl.row }]}>
+          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{t("personalDetails")}</Text>
           <View style={[styles.sectionBadge, { backgroundColor: colors.primaryLight }]}>
-            <Text style={[styles.sectionBadgeText, { color: colors.primary }]}>Edit</Text>
+            <Text style={[styles.sectionBadgeText, { color: colors.primary }]}>{t("edit")}</Text>
           </View>
         </View>
 
         {[
-          { key: "name", label: "Full Name", value: name, onChange: (t: string) => { setName(t); setError(""); setSaved(false); }, placeholder: "Your full name", required: true, keyboard: "default" as const },
-          { key: "address", label: "Address", value: address, onChange: (t: string) => { setAddress(t); setSaved(false); }, placeholder: "Your address (optional)", keyboard: "default" as const },
-          { key: "phone", label: "Secondary Phone", value: secondaryPhone, onChange: (t: string) => { setSecondaryPhone(t); setSaved(false); }, placeholder: "+964 07X XXX XXXX", keyboard: "phone-pad" as const },
-          { key: "landmark", label: "Landmark", value: landmark, onChange: (t: string) => { setLandmark(t); setSaved(false); }, placeholder: "Nearby landmark (optional)", keyboard: "default" as const },
+          { key: "name", label: t("fullName"), value: name, onChange: (v: string) => { setName(v); setError(""); setSaved(false); }, placeholder: t("yourFullName"), required: true, keyboard: "default" as const },
+          { key: "address", label: t("address"), value: address, onChange: (v: string) => { setAddress(v); setSaved(false); }, placeholder: t("yourAddress"), keyboard: "default" as const },
+          { key: "phone", label: t("secondaryPhone"), value: secondaryPhone, onChange: (v: string) => { setSecondaryPhone(v); setSaved(false); }, placeholder: "+964 07X XXX XXXX", keyboard: "phone-pad" as const },
+          { key: "landmark", label: t("landmark"), value: landmark, onChange: (v: string) => { setLandmark(v); setSaved(false); }, placeholder: t("nearbyLandmark"), keyboard: "default" as const },
         ].map((field) => (
           <View key={field.key} style={styles.field}>
-            <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>
+            <Text style={[styles.fieldLabel, { color: colors.mutedForeground, textAlign: rtl.textAlign }]}>
               {field.label}
               {field.required && <Text style={{ color: colors.destructive }}> *</Text>}
             </Text>
@@ -148,6 +154,7 @@ export default function ProfileScreen() {
                   borderColor: field.key === "name" && error && !name.trim() ? colors.destructive : colors.border,
                   backgroundColor: colors.card,
                   color: colors.foreground,
+                  textAlign: rtl.textAlign,
                 },
               ]}
               placeholder={field.placeholder}
@@ -157,28 +164,25 @@ export default function ProfileScreen() {
               keyboardType={field.keyboard}
             />
             {field.key === "name" && error ? (
-              <Text style={[styles.errorText, { color: colors.destructive }]}>{error}</Text>
+              <Text style={[styles.errorText, { color: colors.destructive, textAlign: rtl.textAlign }]}>{error}</Text>
             ) : null}
           </View>
         ))}
 
         <TouchableOpacity
-          style={[
-            styles.saveBtn,
-            { backgroundColor: saved ? colors.success : colors.primary },
-          ]}
+          style={[styles.saveBtn, { backgroundColor: saved ? colors.success : colors.primary }]}
           onPress={handleSave}
           activeOpacity={0.88}
         >
           {saved ? (
             <>
               <Feather name="check" size={18} color="#fff" />
-              <Text style={styles.saveBtnText}>Profile Saved!</Text>
+              <Text style={styles.saveBtnText}>{t("profileSaved")}</Text>
             </>
           ) : (
             <>
               <Feather name="save" size={18} color="#fff" />
-              <Text style={styles.saveBtnText}>Save Changes</Text>
+              <Text style={styles.saveBtnText}>{t("saveChanges")}</Text>
             </>
           )}
         </TouchableOpacity>
@@ -186,13 +190,14 @@ export default function ProfileScreen() {
 
       {/* Account section */}
       <View style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Account</Text>
+        <Text style={[styles.sectionTitle, { color: colors.foreground, textAlign: rtl.textAlign }]}>{t("account")}</Text>
         <View style={[styles.menuList, { backgroundColor: colors.card, borderColor: colors.border }]}>
           {ACCOUNT_ITEMS.map((item, i, arr) => (
             <TouchableOpacity
               key={item.label}
               style={[
                 styles.menuItem,
+                { flexDirection: rtl.row },
                 i < arr.length - 1 && { borderBottomWidth: 1, borderBottomColor: colors.border },
               ]}
               onPress={item.onPress}
@@ -202,10 +207,10 @@ export default function ProfileScreen() {
                 <Feather name={item.icon} size={16} color={colors.primary} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={[styles.menuItemLabel, { color: colors.foreground }]}>{item.label}</Text>
-                <Text style={[styles.menuItemSub, { color: colors.mutedForeground }]}>{item.sub}</Text>
+                <Text style={[styles.menuItemLabel, { color: colors.foreground, textAlign: rtl.textAlign }]}>{item.label}</Text>
+                <Text style={[styles.menuItemSub, { color: colors.mutedForeground, textAlign: rtl.textAlign }]}>{item.sub}</Text>
               </View>
-              <Feather name="chevron-right" size={16} color={colors.border} />
+              <Feather name={rtl.chevron} size={16} color={colors.border} />
             </TouchableOpacity>
           ))}
         </View>
@@ -213,7 +218,7 @@ export default function ProfileScreen() {
 
       {/* App version */}
       <View style={styles.appInfo}>
-        <Text style={[styles.appVersion, { color: colors.mutedForeground }]}>Zaytak v1.0.0 • Iraq</Text>
+        <Text style={[styles.appVersion, { color: colors.mutedForeground }]}>{t("zaytakVersion")}</Text>
       </View>
 
       {/* Logout */}
@@ -224,9 +229,39 @@ export default function ProfileScreen() {
           activeOpacity={0.8}
         >
           <Feather name="log-out" size={18} color={colors.destructive} />
-          <Text style={[styles.logoutText, { color: colors.destructive }]}>Log Out</Text>
+          <Text style={[styles.logoutText, { color: colors.destructive }]}>{t("logOut")}</Text>
         </TouchableOpacity>
       </View>
+
+      {/* Language Modal */}
+      <Modal visible={showLangModal} transparent animationType="fade" onRequestClose={() => setShowLangModal(false)}>
+        <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setShowLangModal(false)}>
+          <View style={[styles.langSheet, { backgroundColor: colors.card }]}>
+            <Text style={[styles.langSheetTitle, { color: colors.foreground }]}>{t("chooseLanguage")}</Text>
+            {(["en", "ar"] as const).map((lang) => (
+              <TouchableOpacity
+                key={lang}
+                style={[
+                  styles.langOption,
+                  { borderColor: colors.border },
+                  language === lang && { borderColor: colors.primary, backgroundColor: colors.primaryLight },
+                ]}
+                onPress={async () => {
+                  await setLanguage(lang);
+                  Haptics.selectionAsync();
+                  setShowLangModal(false);
+                }}
+              >
+                <Text style={[styles.langFlag]}>{lang === "ar" ? "🇮🇶" : "🇬🇧"}</Text>
+                <Text style={[styles.langOptionText, { color: language === lang ? colors.primary : colors.foreground }]}>
+                  {lang === "ar" ? t("arabic") : t("english")}
+                </Text>
+                {language === lang && <Feather name="check" size={18} color={colors.primary} />}
+              </TouchableOpacity>
+            ))}
+          </View>
+        </TouchableOpacity>
+      </Modal>
     </ScrollView>
   );
 }
@@ -292,7 +327,7 @@ const styles = StyleSheet.create({
   statLabel: { fontSize: 11, fontFamily: "Inter_500Medium" },
 
   section: { paddingHorizontal: 20, marginTop: 24 },
-  sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 16 },
+  sectionHeader: { alignItems: "center", justifyContent: "space-between", marginBottom: 16 },
   sectionTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold" },
   sectionBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
   sectionBadgeText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
@@ -322,7 +357,6 @@ const styles = StyleSheet.create({
 
   menuList: { borderRadius: 16, borderWidth: 1, overflow: "hidden" },
   menuItem: {
-    flexDirection: "row",
     alignItems: "center",
     gap: 12,
     paddingHorizontal: 16,
@@ -351,4 +385,39 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   logoutText: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
+
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 24,
+  },
+  langSheet: {
+    width: "100%",
+    borderRadius: 20,
+    padding: 24,
+    gap: 12,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.15,
+    shadowRadius: 24,
+    elevation: 10,
+  },
+  langSheetTitle: {
+    fontSize: 18,
+    fontFamily: "Inter_700Bold",
+    textAlign: "center",
+    marginBottom: 4,
+  },
+  langOption: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 16,
+    borderRadius: 14,
+    borderWidth: 1.5,
+  },
+  langFlag: { fontSize: 24 },
+  langOptionText: { fontSize: 16, fontFamily: "Inter_600SemiBold", flex: 1 },
 });

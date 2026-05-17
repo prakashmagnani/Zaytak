@@ -6,14 +6,18 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ProviderCard from "../../components/ProviderCard";
 import { useBookingFlow } from "../../context/BookingFlowContext";
 import { api } from "../../lib/api";
+import { useLanguage } from "../../context/LanguageContext";
 import { useColors } from "../../hooks/useColors";
 import { useCurrency } from "../../hooks/useCurrency";
+import { useRTL } from "../../hooks/useRTL";
 
 export default function ProvidersScreen() {
   const colors = useColors();
   const { formatPrice } = useCurrency();
   const insets = useSafeAreaInsets();
   const { flow, setProvider } = useBookingFlow();
+  const { t } = useLanguage();
+  const rtl = useRTL();
   const [allProviders, setAllProviders] = useState<any[]>([]);
   const [showOpenOnly, setShowOpenOnly] = useState(false);
 
@@ -25,21 +29,21 @@ export default function ProvidersScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { paddingTop: insets.top + 16, backgroundColor: colors.primary }]}>
+      <View style={[styles.header, { paddingTop: insets.top + 16, backgroundColor: colors.primary, flexDirection: rtl.row }]}>
         <TouchableOpacity
           style={[styles.backBtn, { backgroundColor: "rgba(255,255,255,0.2)" }]}
           onPress={() => router.canGoBack() ? router.back() : router.replace("/booking/oil-selection")}
         >
-          <Feather name="arrow-left" size={18} color="#fff" />
+          <Feather name={rtl.backArrow} size={18} color="#fff" />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
-          <Text style={styles.step}>Step 3 of 5</Text>
-          <Text style={styles.title}>Nearby Providers</Text>
+          <Text style={[styles.step, { textAlign: rtl.textAlign }]}>{t("step3of5")}</Text>
+          <Text style={[styles.title, { textAlign: rtl.textAlign }]}>{t("nearbyProvidersTitle")}</Text>
         </View>
       </View>
 
       {flow.oil && (
-        <View style={[styles.oilBanner, { backgroundColor: colors.primaryLight }]}>
+        <View style={[styles.oilBanner, { backgroundColor: colors.primaryLight, flexDirection: rtl.row }]}>
           <Feather name="droplet" size={14} color={colors.primary} />
           <Text style={[styles.oilBannerText, { color: colors.primary }]}>
             {flow.oil.brand} {flow.oil.grade} • {flow.oil.quantity} • {formatPrice(flow.oil.price)}
@@ -47,14 +51,14 @@ export default function ProvidersScreen() {
         </View>
       )}
 
-      <View style={[styles.filterBar, { borderBottomColor: colors.border }]}>
+      <View style={[styles.filterBar, { borderBottomColor: colors.border, flexDirection: rtl.row }]}>
         <Text style={[styles.count, { color: colors.mutedForeground }]}>
-          {providers.length} provider{providers.length !== 1 ? "s" : ""} found
+          {providers.length} {providers.length !== 1 ? t("providersFound_many") : t("providersFound_one")}
         </Text>
         <TouchableOpacity
           style={[
             styles.filterBtn,
-            { backgroundColor: showOpenOnly ? colors.primary : colors.muted },
+            { backgroundColor: showOpenOnly ? colors.primary : colors.muted, flexDirection: rtl.row },
           ]}
           onPress={() => setShowOpenOnly(!showOpenOnly)}
         >
@@ -69,7 +73,7 @@ export default function ProvidersScreen() {
               { color: showOpenOnly ? colors.primaryForeground : colors.mutedForeground },
             ]}
           >
-            Open Now
+            {t("openNow")}
           </Text>
         </TouchableOpacity>
       </View>

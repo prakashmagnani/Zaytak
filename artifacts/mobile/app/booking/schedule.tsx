@@ -6,8 +6,10 @@ import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-nati
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBookingFlow } from "../../context/BookingFlowContext";
 import { generateTimeSlots } from "../../data/mockData";
+import { useLanguage } from "../../context/LanguageContext";
 import { useColors } from "../../hooks/useColors";
 import { useCurrency } from "../../hooks/useCurrency";
+import { useRTL } from "../../hooks/useRTL";
 
 const DAY_COUNT = 2;
 
@@ -16,28 +18,31 @@ export default function ScheduleScreen() {
   const { formatPrice } = useCurrency();
   const insets = useSafeAreaInsets();
   const { flow, setSlot, totalAmount } = useBookingFlow();
+  const { t, language } = useLanguage();
+  const rtl = useRTL();
   const [dayOffset, setDayOffset] = useState(0);
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
 
   const today = new Date();
+  const locale = language === "ar" ? "ar-IQ" : "en-US";
 
   const getDayLabel = (offset: number) => {
-    if (offset === 0) return "Today";
-    if (offset === 1) return "Tomorrow";
+    if (offset === 0) return t("today");
+    if (offset === 1) return t("tomorrow");
     const d = new Date(today);
     d.setDate(today.getDate() + offset);
-    return d.toLocaleDateString("en-US", { weekday: "short" });
+    return d.toLocaleDateString(locale, { weekday: "short" });
   };
 
   const getDayDate = (offset: number) => {
     const d = new Date(today);
     d.setDate(today.getDate() + offset);
-    return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    return d.toLocaleDateString(locale, { month: "short", day: "numeric" });
   };
 
   const selectedDate = new Date(today);
   selectedDate.setDate(today.getDate() + dayOffset);
-  const dateStr = selectedDate.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+  const dateStr = selectedDate.toLocaleDateString(locale, { weekday: "long", month: "long", day: "numeric" });
 
   const slots = generateTimeSlots(selectedDate);
   const bookedSlots = ["9:00 AM", "10:30 AM", "2:00 PM"];
@@ -66,16 +71,16 @@ export default function ScheduleScreen() {
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       {/* Header */}
-      <View style={[styles.header, { paddingTop: insets.top + 16, backgroundColor: colors.primary }]}>
+      <View style={[styles.header, { paddingTop: insets.top + 16, backgroundColor: colors.primary, flexDirection: rtl.row }]}>
         <TouchableOpacity
           style={[styles.backBtn, { backgroundColor: "rgba(255,255,255,0.2)" }]}
           onPress={() => router.canGoBack() ? router.back() : router.replace("/booking/provider-detail")}
         >
-          <Feather name="arrow-left" size={18} color="#fff" />
+          <Feather name={rtl.backArrow} size={18} color="#fff" />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
-          <Text style={styles.step}>Step 5 of 5</Text>
-          <Text style={styles.title}>Choose Time Slot</Text>
+          <Text style={[styles.step, { textAlign: rtl.textAlign }]}>{t("step5of5")}</Text>
+          <Text style={[styles.title, { textAlign: rtl.textAlign }]}>{t("chooseTimeSlot")}</Text>
         </View>
       </View>
 
@@ -115,7 +120,7 @@ export default function ScheduleScreen() {
           <Text style={[styles.dateInfoText, { color: colors.foreground }]}>{dateStr}</Text>
           <View style={[styles.availBadge, { backgroundColor: colors.primaryLight }]}>
             <Text style={[styles.availBadgeText, { color: colors.primary }]}>
-              {availableSlots.length} slots available
+              {availableSlots.length} {t("slotsAvailable")}
             </Text>
           </View>
         </View>
@@ -130,7 +135,7 @@ export default function ScheduleScreen() {
                 <>
                   <View style={styles.periodHeader}>
                     <Feather name="sun" size={14} color={colors.accent} />
-                    <Text style={[styles.periodLabel, { color: colors.foreground }]}>Morning</Text>
+                    <Text style={[styles.periodLabel, { color: colors.foreground }]}>{t("morning")}</Text>
                   </View>
                   <View style={styles.slotsGrid}>
                     {morning.map((slot) => {
@@ -178,7 +183,7 @@ export default function ScheduleScreen() {
                             {slot}
                           </Text>
                           {booked && (
-                            <Text style={[styles.slotBusy, { color: colors.mutedForeground }]}>Booked</Text>
+                            <Text style={[styles.slotBusy, { color: colors.mutedForeground }]}>{t("bookedSlot")}</Text>
                           )}
                         </TouchableOpacity>
                       );
@@ -191,7 +196,7 @@ export default function ScheduleScreen() {
                 <>
                   <View style={[styles.periodHeader, { marginTop: 20 }]}>
                     <Feather name="sunset" size={14} color={colors.accent} />
-                    <Text style={[styles.periodLabel, { color: colors.foreground }]}>Afternoon & Evening</Text>
+                    <Text style={[styles.periodLabel, { color: colors.foreground }]}>{t("afternoonEvening")}</Text>
                   </View>
                   <View style={styles.slotsGrid}>
                     {afternoon.map((slot) => {
@@ -239,7 +244,7 @@ export default function ScheduleScreen() {
                             {slot}
                           </Text>
                           {booked && (
-                            <Text style={[styles.slotBusy, { color: colors.mutedForeground }]}>Booked</Text>
+                            <Text style={[styles.slotBusy, { color: colors.mutedForeground }]}>{t("bookedSlot")}</Text>
                           )}
                         </TouchableOpacity>
                       );
@@ -264,12 +269,12 @@ export default function ScheduleScreen() {
           </View>
         )}
         <TouchableOpacity
-          style={[styles.confirmBtn, { backgroundColor: selectedSlot ? colors.primary : colors.muted }]}
+          style={[styles.confirmBtn, { backgroundColor: selectedSlot ? colors.primary : colors.muted, flexDirection: rtl.row }]}
           onPress={handleContinue}
           disabled={!selectedSlot}
         >
           <Text style={[styles.confirmBtnText, { color: selectedSlot ? "#fff" : colors.mutedForeground }]}>
-            Confirm Booking
+            {t("confirmBooking")}
           </Text>
           <Feather name="check" size={18} color={selectedSlot ? "#fff" : colors.mutedForeground} />
         </TouchableOpacity>

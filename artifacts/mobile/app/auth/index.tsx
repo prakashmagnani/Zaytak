@@ -14,11 +14,15 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useLanguage } from "../../context/LanguageContext";
 import { useColors } from "../../hooks/useColors";
+import { useRTL } from "../../hooks/useRTL";
 
 export default function AuthScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const { t } = useLanguage();
+  const rtl = useRTL();
   const [phone, setPhone] = useState("");
   const [countryCode] = useState("+964");
   const [error, setError] = useState("");
@@ -26,13 +30,19 @@ export default function AuthScreen() {
   const handleContinue = () => {
     const digits = phone.replace(/\D/g, "");
     if (digits.length < 10) {
-      setError("Please enter a valid mobile number");
+      setError(t("invalidPhone"));
       return;
     }
     setError("");
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     router.push({ pathname: "/auth/otp", params: { phone: countryCode + digits } });
   };
+
+  const features = [
+    { icon: "droplet", textKey: "expertOilChange" as const },
+    { icon: "map-pin", textKey: "nearbyProviders" as const },
+    { icon: "shield", textKey: "verifiedService" as const },
+  ];
 
   return (
     <KeyboardAvoidingView
@@ -56,24 +66,24 @@ export default function AuthScreen() {
           <Text style={[styles.appName, { color: colors.primary }]}>زيتك</Text>
           <Text style={[styles.appNameEn, { color: colors.foreground }]}>ZAYTAK</Text>
           <Text style={[styles.tagline, { color: colors.mutedForeground }]}>
-            On-Demand Oil Change & Vehicle Service
+            {t("appTagline")}
           </Text>
         </View>
 
         <View style={styles.form}>
-          <Text style={[styles.heading, { color: colors.foreground }]}>Welcome!</Text>
-          <Text style={[styles.subheading, { color: colors.mutedForeground }]}>
-            Enter your mobile number to get started
+          <Text style={[styles.heading, { color: colors.foreground, textAlign: rtl.textAlign }]}>{t("welcome")}</Text>
+          <Text style={[styles.subheading, { color: colors.mutedForeground, textAlign: rtl.textAlign }]}>
+            {t("enterMobile")}
           </Text>
 
-          <View style={[styles.phoneRow, { borderColor: error ? colors.destructive : colors.input, backgroundColor: colors.card }]}>
-            <View style={[styles.countryCode, { borderRightColor: colors.border }]}>
+          <View style={[styles.phoneRow, { borderColor: error ? colors.destructive : colors.input, backgroundColor: colors.card, flexDirection: rtl.row }]}>
+            <View style={[styles.countryCode, rtl.isRTL ? { borderLeftWidth: 1, borderLeftColor: colors.border } : { borderRightWidth: 1, borderRightColor: colors.border }]}>
               <Text style={[styles.countryFlag]}>🇮🇶</Text>
               <Text style={[styles.codeText, { color: colors.foreground }]}>{countryCode}</Text>
               <Feather name="chevron-down" size={14} color={colors.mutedForeground} />
             </View>
             <TextInput
-              style={[styles.phoneInput, { color: colors.foreground }]}
+              style={[styles.phoneInput, { color: colors.foreground, textAlign: rtl.textAlign }]}
               placeholder="07X XXX XXXX"
               placeholderTextColor={colors.mutedForeground}
               keyboardType="phone-pad"
@@ -89,7 +99,7 @@ export default function AuthScreen() {
           </View>
 
           {error ? (
-            <Text style={[styles.errorText, { color: colors.destructive }]}>{error}</Text>
+            <Text style={[styles.errorText, { color: colors.destructive, textAlign: rtl.textAlign }]}>{error}</Text>
           ) : null}
 
           <TouchableOpacity
@@ -106,31 +116,27 @@ export default function AuthScreen() {
                 { color: phone.replace(/\D/g, "").length >= 10 ? colors.primaryForeground : colors.mutedForeground },
               ]}
             >
-              Send OTP
+              {t("sendOtp")}
             </Text>
             <Feather
-              name="arrow-right"
+              name={rtl.forwardArrow}
               size={18}
               color={phone.replace(/\D/g, "").length >= 10 ? colors.primaryForeground : colors.mutedForeground}
             />
           </TouchableOpacity>
 
           <Text style={[styles.disclaimer, { color: colors.mutedForeground }]}>
-            By continuing, you agree to our Terms of Service and Privacy Policy
+            {t("termsDisclaimer")}
           </Text>
         </View>
 
-        <View style={styles.features}>
-          {[
-            { icon: "droplet", text: "Expert Oil Change" },
-            { icon: "map-pin", text: "Nearby Providers" },
-            { icon: "shield", text: "Verified Service" },
-          ].map((f) => (
-            <View key={f.text} style={styles.featureItem}>
+        <View style={[styles.features, { flexDirection: rtl.row }]}>
+          {features.map((f) => (
+            <View key={f.textKey} style={styles.featureItem}>
               <View style={[styles.featureIcon, { backgroundColor: colors.primaryLight }]}>
                 <Feather name={f.icon as any} size={16} color={colors.primary} />
               </View>
-              <Text style={[styles.featureText, { color: colors.mutedForeground }]}>{f.text}</Text>
+              <Text style={[styles.featureText, { color: colors.mutedForeground }]}>{t(f.textKey)}</Text>
             </View>
           ))}
         </View>
@@ -151,7 +157,6 @@ const styles = StyleSheet.create({
   heading: { fontSize: 26, fontFamily: "Inter_700Bold" },
   subheading: { fontSize: 14, fontFamily: "Inter_400Regular" },
   phoneRow: {
-    flexDirection: "row",
     borderWidth: 1.5,
     borderRadius: 14,
     overflow: "hidden",
@@ -162,7 +167,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 12,
     gap: 6,
-    borderRightWidth: 1,
   },
   countryFlag: { fontSize: 20 },
   codeText: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
@@ -185,7 +189,6 @@ const styles = StyleSheet.create({
   continueBtnText: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
   disclaimer: { fontSize: 11, fontFamily: "Inter_400Regular", textAlign: "center" },
   features: {
-    flexDirection: "row",
     justifyContent: "space-around",
   },
   featureItem: { alignItems: "center", gap: 8 },

@@ -6,25 +6,33 @@ import { Alert, FlatList, StyleSheet, Text, TouchableOpacity, View } from "react
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import VehicleCard from "../../components/VehicleCard";
 import { useApp } from "../../context/AppContext";
+import { useLanguage } from "../../context/LanguageContext";
 import { useColors } from "../../hooks/useColors";
+import { useRTL } from "../../hooks/useRTL";
 
 export default function GarageScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { vehicles, removeVehicle } = useApp();
+  const { t } = useLanguage();
+  const rtl = useRTL();
 
   const handleDelete = (id: string, name: string) => {
-    Alert.alert("Remove Vehicle", `Remove ${name} from your garage?`, [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Remove",
-        style: "destructive",
-        onPress: async () => {
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-          await removeVehicle(id);
+    Alert.alert(
+      t("removeVehicle"),
+      `${t("remove")} ${name}?`,
+      [
+        { text: t("cancel"), style: "cancel" },
+        {
+          text: t("remove"),
+          style: "destructive",
+          onPress: async () => {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+            await removeVehicle(id);
+          },
         },
-      },
-    ]);
+      ]
+    );
   };
 
   const handleEdit = (id: string) => {
@@ -32,14 +40,16 @@ export default function GarageScreen() {
     router.push(`/vehicle/edit?id=${id}`);
   };
 
+  const vehicleCountLabel = vehicles.length === 1
+    ? `${vehicles.length} ${t("vehicleRegistered")}`
+    : `${vehicles.length} ${t("vehiclesRegistered")}`;
+
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { paddingTop: insets.top + 16, backgroundColor: colors.primary }]}>
+      <View style={[styles.header, { paddingTop: insets.top + 16, backgroundColor: colors.primary, flexDirection: rtl.row }]}>
         <View>
-          <Text style={styles.title}>My Garage</Text>
-          <Text style={styles.subtitle}>
-            {vehicles.length} vehicle{vehicles.length !== 1 ? "s" : ""} registered
-          </Text>
+          <Text style={[styles.title, { textAlign: rtl.textAlign }]}>{t("garage")}</Text>
+          <Text style={[styles.subtitle, { textAlign: rtl.textAlign }]}>{vehicleCountLabel}</Text>
         </View>
         <TouchableOpacity
           style={[styles.addBtn, { backgroundColor: "rgba(255,255,255,0.2)" }]}
@@ -60,9 +70,7 @@ export default function GarageScreen() {
           <VehicleCard
             vehicle={item}
             onEdit={() => handleEdit(item.id)}
-            onDelete={() =>
-              handleDelete(item.id, item.name || `${item.brand} ${item.model}`)
-            }
+            onDelete={() => handleDelete(item.id, item.name || `${item.brand} ${item.model}`)}
           />
         )}
         keyExtractor={(item) => item.id}
@@ -72,16 +80,14 @@ export default function GarageScreen() {
             <View style={[styles.emptyIcon, { backgroundColor: colors.muted }]}>
               <Feather name="truck" size={40} color={colors.mutedForeground} />
             </View>
-            <Text style={[styles.emptyTitle, { color: colors.foreground }]}>No vehicles yet</Text>
-            <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>
-              Add your car to start booking oil change services
-            </Text>
+            <Text style={[styles.emptyTitle, { color: colors.foreground }]}>{t("noVehiclesYet")}</Text>
+            <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>{t("addCarToStart")}</Text>
             <TouchableOpacity
               style={[styles.addVehicleBtn, { backgroundColor: colors.primary }]}
               onPress={() => router.push("/vehicle/add")}
             >
               <Feather name="plus" size={16} color="#fff" />
-              <Text style={styles.addVehicleBtnText}>Add Vehicle</Text>
+              <Text style={styles.addVehicleBtnText}>{t("addVehicle")}</Text>
             </TouchableOpacity>
           </View>
         }
@@ -93,7 +99,6 @@ export default function GarageScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   header: {
-    flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: 20,
