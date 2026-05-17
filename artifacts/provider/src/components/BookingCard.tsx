@@ -1,4 +1,4 @@
-import { BookingRequest } from '../data/mockData';
+import { ProviderBooking } from '../context/ProviderContext';
 import { Link } from 'wouter';
 import { useProvider } from '../context/ProviderContext';
 
@@ -9,6 +9,16 @@ function timeAgo(iso: string) {
   const hrs = Math.floor(mins / 60);
   if (hrs < 24) return `${hrs}h ago`;
   return `${Math.floor(hrs / 24)}d ago`;
+}
+
+function normalizeStatus(s: string): string {
+  const map: Record<string, string> = {
+    PENDING: 'Pending', ACCEPTED: 'Accepted', IN_PROGRESS: 'InProgress',
+    COMPLETED: 'Completed', REJECTED: 'Rejected',
+    Pending: 'Pending', Accepted: 'Accepted', InProgress: 'InProgress',
+    Completed: 'Completed', Rejected: 'Rejected',
+  };
+  return map[s] ?? s;
 }
 
 const STATUS_STYLES: Record<string, string> = {
@@ -28,12 +38,13 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 interface Props {
-  booking: BookingRequest;
+  booking: ProviderBooking;
   compact?: boolean;
 }
 
 export default function BookingCard({ booking, compact }: Props) {
   const { formatPrice } = useProvider();
+  const status = normalizeStatus(booking.status);
 
   return (
     <Link
@@ -44,8 +55,8 @@ export default function BookingCard({ booking, compact }: Props) {
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="font-semibold text-sm text-foreground">{booking.customerName}</span>
-            <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${STATUS_STYLES[booking.status]}`}>
-              {STATUS_LABELS[booking.status]}
+            <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${STATUS_STYLES[status] ?? ''}`}>
+              {STATUS_LABELS[status] ?? status}
             </span>
           </div>
           <div className="text-xs text-muted-foreground mt-0.5">{booking.id} · {timeAgo(booking.createdAt)}</div>
@@ -61,7 +72,7 @@ export default function BookingCard({ booking, compact }: Props) {
           <span>🚗 {booking.vehicleBrand} {booking.vehicleModel} ({booking.vehicleYear})</span>
           <span>🛢️ {booking.oilBrand} {booking.oilGrade}</span>
           <span>📅 {booking.scheduledTime}</span>
-          <span>📍 {booking.address.split(',')[0]}</span>
+          <span>📍 {booking.address?.split(',')[0] ?? ''}</span>
         </div>
       )}
 

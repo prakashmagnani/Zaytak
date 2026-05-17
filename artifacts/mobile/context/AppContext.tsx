@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { api, setToken, clearToken, getToken } from "../lib/api";
 
 export interface Vehicle {
   id: string;
@@ -8,8 +9,8 @@ export interface Vehicle {
   model: string;
   year: string;
   plateNumber: string;
-  fuelType: "Petrol" | "Diesel" | "Hybrid";
-  carType: "Sedan" | "SUV" | "Pickup" | "Hatchback" | "Coupe";
+  fuelType: "Petrol" | "Diesel" | "Hybrid" | "PETROL" | "DIESEL" | "HYBRID";
+  carType: "Sedan" | "SUV" | "Pickup" | "Hatchback" | "Coupe" | "SEDAN" | "SUV" | "HATCHBACK" | "PICKUP" | "COUPE";
 }
 
 export interface AddOn {
@@ -37,9 +38,9 @@ export interface Booking {
     lng: number;
   };
   slot: string;
-  status: "Pending" | "Accepted" | "Rejected" | "InProgress" | "Completed";
+  status: "Pending" | "Accepted" | "Rejected" | "InProgress" | "Completed" | "PENDING" | "ACCEPTED" | "REJECTED" | "IN_PROGRESS" | "COMPLETED";
   qrCode: string;
-  paymentMethod?: "Cash" | "Card";
+  paymentMethod?: "Cash" | "Card" | "CASH" | "CARD";
   totalAmount: number;
   createdAt: string;
   isRated: boolean;
@@ -68,22 +69,28 @@ interface AppContextType {
   updateProfile: (profile: Partial<UserProfile>) => Promise<void>;
   addVehicle: (vehicle: Omit<Vehicle, "id">) => Promise<Vehicle>;
   removeVehicle: (id: string) => Promise<void>;
-  addBooking: (booking: Omit<Booking, "id" | "createdAt" | "isRated">) => Promise<Booking>;
+  addBooking: (booking: {
+    vehicleId: string;
+    providerId: string;
+    oilMasterId: string;
+    oilBrand: string;
+    oilGrade: string;
+    oilQuantity: string;
+    oilPrice: number;
+    addons: Array<{ id: string; name: string; price: number }>;
+    slot: string;
+    totalAmount: number;
+  }) => Promise<Booking>;
   updateBookingStatus: (id: string, status: Booking["status"]) => Promise<void>;
   setPaymentMethod: (id: string, method: "Cash" | "Card") => Promise<void>;
   rateBooking: (id: string) => Promise<void>;
   approveSubstitute: (id: string) => Promise<void>;
+  refreshBookings: () => Promise<void>;
 }
 
 const AppContext = createContext<AppContextType | null>(null);
 
-const STORAGE_KEYS = {
-  AUTH: "zaytak_auth",
-  PROFILE: "zaytak_profile",
-  VEHICLES: "zaytak_vehicles",
-  BOOKINGS: "zaytak_bookings",
-  CURRENCY: "zaytak_currency",
-};
+const CURRENCY_KEY = "zaytak_currency";
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -96,20 +103,32 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     (async () => {
       try {
-        const [auth, prof, vehs, books, curr] = await Promise.all([
-          AsyncStorage.getItem(STORAGE_KEYS.AUTH),
-          AsyncStorage.getItem(STORAGE_KEYS.PROFILE),
-          AsyncStorage.getItem(STORAGE_KEYS.VEHICLES),
-          AsyncStorage.getItem(STORAGE_KEYS.BOOKINGS),
-          AsyncStorage.getItem(STORAGE_KEYS.CURRENCY),
+        const [token, savedCurrency] = await Promise.all([
+          getToken(),
+          AsyncStorage.getItem(CURRENCY_KEY),
         ]);
-        if (auth === "true" && prof) {
+        if (savedCurrency) setCurrencyState(savedCurrency as Currency);
+        if (!token) return;
+
+        const [customer, vehs, books, curr] = await Promise.all([
+          api.getMe().catch(() => null),
+          api.getVehicles().catch(() => []),
+          api.getBookings().catch(() => []),
+          api.getCurrency().catch(() => null),
+        ]);
+        if (customer) {
           setIsAuthenticated(true);
-          setProfile(JSON.parse(prof));
+          setProfile({
+            phone: customer.mobileNumber,
+            name: customer.name,
+            address: customer.address,
+            secondaryPhone: customer.secondaryPhone,
+            landmark: customer.landmark,
+          });
+          setVehicles(vehs.map(mapVehicle));
+          setBookings(books.map(mapBooking));
+          if (curr?.currency) setCurrencyState(curr.currency as Currency);
         }
-        if (vehs) setVehicles(JSON.parse(vehs));
-        if (books) setBookings(JSON.parse(books));
-        if (curr) setCurrencyState(curr as Currency);
       } finally {
         setLoaded(true);
       }
@@ -118,115 +137,96 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const setCurrency = useCallback(async (c: Currency) => {
     setCurrencyState(c);
-    await AsyncStorage.setItem(STORAGE_KEYS.CURRENCY, c);
+    await AsyncStorage.setItem(CURRENCY_KEY, c);
   }, []);
 
   const login = useCallback(async (phone: string, name?: string) => {
-    const prof: UserProfile = { phone, name: name || "" };
-    setProfile(prof);
+    const { token, customer } = await api.verifyOtp(phone, "123456", name);
+    await setToken(token);
+    setProfile({
+      phone: customer.mobileNumber,
+      name: customer.name ?? name ?? "",
+      address: customer.address,
+      secondaryPhone: customer.secondaryPhone,
+      landmark: customer.landmark,
+    });
     setIsAuthenticated(true);
-    await AsyncStorage.setItem(STORAGE_KEYS.AUTH, "true");
-    await AsyncStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(prof));
+    const [vehs, books] = await Promise.all([
+      api.getVehicles().catch(() => []),
+      api.getBookings().catch(() => []),
+    ]);
+    setVehicles(vehs.map(mapVehicle));
+    setBookings(books.map(mapBooking));
   }, []);
 
   const logout = useCallback(async () => {
+    await clearToken();
     setIsAuthenticated(false);
     setProfile(null);
-    await AsyncStorage.setItem(STORAGE_KEYS.AUTH, "false");
+    setVehicles([]);
+    setBookings([]);
   }, []);
 
   const updateProfile = useCallback(async (updates: Partial<UserProfile>) => {
-    setProfile((prev) => {
-      if (!prev) return prev;
-      const updated = { ...prev, ...updates };
-      AsyncStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(updated));
-      return updated;
+    const updated = await api.updateMe({
+      name: updates.name,
+      address: updates.address,
+      secondaryPhone: updates.secondaryPhone,
+      landmark: updates.landmark,
     });
+    setProfile((prev) => prev ? { ...prev, ...updates } : prev);
   }, []);
 
   const addVehicle = useCallback(async (vehicle: Omit<Vehicle, "id">): Promise<Vehicle> => {
-    const newVehicle: Vehicle = {
-      ...vehicle,
-      id: Date.now().toString() + Math.random().toString(36).substr(2, 6),
-    };
-    setVehicles((prev) => {
-      const updated = [...prev, newVehicle];
-      AsyncStorage.setItem(STORAGE_KEYS.VEHICLES, JSON.stringify(updated));
-      return updated;
+    const raw = await api.addVehicle({
+      vehicleName: vehicle.name,
+      fuelType: vehicle.fuelType.toUpperCase(),
+      carType: vehicle.carType.toUpperCase(),
+      brand: vehicle.brand,
+      modelYear: Number(vehicle.year),
+      plateNumber: vehicle.plateNumber,
     });
-    return newVehicle;
+    const v = mapVehicle(raw);
+    setVehicles((prev) => [...prev, v]);
+    return v;
   }, []);
 
   const removeVehicle = useCallback(async (id: string) => {
-    setVehicles((prev) => {
-      const updated = prev.filter((v) => v.id !== id);
-      AsyncStorage.setItem(STORAGE_KEYS.VEHICLES, JSON.stringify(updated));
-      return updated;
-    });
+    await api.deleteVehicle(id);
+    setVehicles((prev) => prev.filter((v) => v.id !== id));
   }, []);
 
-  const addBooking = useCallback(
-    async (booking: Omit<Booking, "id" | "createdAt" | "isRated">): Promise<Booking> => {
-      const newBooking: Booking = {
-        ...booking,
-        id: "ZYT-" + Date.now().toString().slice(-6),
-        createdAt: new Date().toISOString(),
-        isRated: false,
-      };
-      setBookings((prev) => {
-        const updated = [newBooking, ...prev];
-        AsyncStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(updated));
-        return updated;
-      });
-      return newBooking;
-    },
-    []
-  );
+  const addBooking = useCallback(async (data: Parameters<AppContextType["addBooking"]>[0]): Promise<Booking> => {
+    const raw = await api.createBooking(data);
+    const b = mapBooking(raw);
+    setBookings((prev) => [b, ...prev]);
+    return b;
+  }, []);
+
+  const refreshBookings = useCallback(async () => {
+    const books = await api.getBookings().catch(() => []);
+    setBookings(books.map(mapBooking));
+  }, []);
 
   const updateBookingStatus = useCallback(async (id: string, status: Booking["status"]) => {
-    setBookings((prev) => {
-      const updated = prev.map((b) => (b.id === id ? { ...b, status } : b));
-      AsyncStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(updated));
-      return updated;
-    });
+    const apiStatus = toApiStatus(status);
+    const raw = await api.simulateStatus(id, apiStatus);
+    setBookings((prev) => prev.map((b) => (b.id === id ? mapBooking(raw) : b)));
   }, []);
 
   const setPaymentMethod = useCallback(async (id: string, method: "Cash" | "Card") => {
-    setBookings((prev) => {
-      const updated = prev.map((b) =>
-        b.id === id ? { ...b, paymentMethod: method, status: "InProgress" as const } : b
-      );
-      AsyncStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(updated));
-      return updated;
-    });
+    const raw = await api.setPayment(id, method === "Cash" ? "CASH" : "CARD");
+    setBookings((prev) => prev.map((b) => (b.id === id ? mapBooking(raw) : b)));
   }, []);
 
   const rateBooking = useCallback(async (id: string) => {
-    setBookings((prev) => {
-      const updated = prev.map((b) => (b.id === id ? { ...b, isRated: true } : b));
-      AsyncStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(updated));
-      return updated;
-    });
+    await api.rateBooking(id, 5);
+    setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, isRated: true } : b)));
   }, []);
 
   const approveSubstitute = useCallback(async (id: string) => {
-    setBookings((prev) => {
-      const updated = prev.map((b) => {
-        if (b.id === id && b.substituteOil) {
-          return {
-            ...b,
-            oilBrand: b.substituteOil.brand,
-            oilGrade: b.substituteOil.grade,
-            oilPrice: b.substituteOil.price,
-            totalAmount: b.totalAmount - b.oilPrice + b.substituteOil.price,
-            substituteOil: { ...b.substituteOil, approved: true },
-          };
-        }
-        return b;
-      });
-      AsyncStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(updated));
-      return updated;
-    });
+    const raw = await api.approveSubstitute(id, true);
+    setBookings((prev) => prev.map((b) => (b.id === id ? mapBooking(raw) : b)));
   }, []);
 
   if (!loaded) return null;
@@ -250,6 +250,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setPaymentMethod,
         rateBooking,
         approveSubstitute,
+        refreshBookings,
       }}
     >
       {children}
@@ -261,4 +262,67 @@ export function useApp() {
   const ctx = useContext(AppContext);
   if (!ctx) throw new Error("useApp must be used within AppProvider");
   return ctx;
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+function mapVehicle(raw: any): Vehicle {
+  return {
+    id: raw.id,
+    name: raw.vehicleName,
+    brand: raw.brand,
+    model: raw.vehicleName,
+    year: String(raw.modelYear),
+    plateNumber: raw.plateNumber,
+    fuelType: raw.fuelType,
+    carType: raw.carType,
+  };
+}
+
+function mapBooking(raw: any): Booking {
+  return {
+    id: raw.id,
+    vehicle: raw.vehicle ?? { id: "", name: "", brand: "", model: "", year: "", plateNumber: "", fuelType: "PETROL", carType: "SEDAN" },
+    oilBrand: raw.oilBrand,
+    oilGrade: raw.oilGrade,
+    oilQuantity: raw.oilQuantity ?? "4L",
+    oilPrice: raw.oilPrice,
+    addons: raw.addons ?? [],
+    provider: raw.provider ?? { id: "", name: "", address: "", rating: 0, operatingHours: "", distance: "", lat: 0, lng: 0 },
+    slot: raw.slot,
+    status: fromApiStatus(raw.status),
+    qrCode: raw.qrCode ?? raw.id,
+    paymentMethod: raw.paymentMethod ? (raw.paymentMethod === "CASH" ? "Cash" : "Card") : undefined,
+    totalAmount: raw.totalAmount,
+    createdAt: raw.createdAt,
+    isRated: raw.isRated,
+    substituteOil: raw.substituteOil,
+  };
+}
+
+function fromApiStatus(s: string): Booking["status"] {
+  const map: Record<string, Booking["status"]> = {
+    PENDING: "Pending",
+    ACCEPTED: "Accepted",
+    REJECTED: "Rejected",
+    IN_PROGRESS: "InProgress",
+    COMPLETED: "Completed",
+    Pending: "Pending",
+    Accepted: "Accepted",
+    Rejected: "Rejected",
+    InProgress: "InProgress",
+    Completed: "Completed",
+  };
+  return map[s] ?? "Pending";
+}
+
+function toApiStatus(s: string): string {
+  const map: Record<string, string> = {
+    Pending: "PENDING",
+    Accepted: "ACCEPTED",
+    Rejected: "REJECTED",
+    InProgress: "IN_PROGRESS",
+    Completed: "COMPLETED",
+  };
+  return map[s] ?? s;
 }

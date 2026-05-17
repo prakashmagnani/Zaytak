@@ -2,6 +2,14 @@ import { useProvider } from '../context/ProviderContext';
 import { Link } from 'wouter';
 import BookingCard from '../components/BookingCard';
 
+function normalizeStatus(s: string): string {
+  const map: Record<string, string> = {
+    PENDING: 'Pending', ACCEPTED: 'Accepted', IN_PROGRESS: 'InProgress',
+    COMPLETED: 'Completed', REJECTED: 'Rejected',
+  };
+  return map[s] ?? s;
+}
+
 function StatCard({ label, value, sub, color }: { label: string; value: string | number; sub?: string; color: string }) {
   return (
     <div className={`bg-white rounded-2xl border border-border p-5 flex flex-col gap-2`}>
@@ -16,11 +24,12 @@ export default function Dashboard() {
   const { bookings, providerProfile, formatPrice } = useProvider();
 
   const today = new Date().toISOString().split('T')[0];
-  const pending = bookings.filter(b => b.status === 'Pending');
-  const active = bookings.filter(b => b.status === 'Accepted' || b.status === 'InProgress');
-  const completedToday = bookings.filter(b => b.status === 'Completed' && b.scheduledDate === today);
-  const totalEarnings = bookings.filter(b => b.status === 'Completed').reduce((s, b) => s + b.totalPrice, 0);
-  const recentCompleted = bookings.filter(b => b.status === 'Completed').slice(0, 3);
+  const pending = bookings.filter(b => normalizeStatus(b.status) === 'Pending');
+  const active = bookings.filter(b => ['Accepted', 'InProgress'].includes(normalizeStatus(b.status)));
+  const completed = bookings.filter(b => normalizeStatus(b.status) === 'Completed');
+  const completedToday = completed.filter(b => b.scheduledDate === today);
+  const totalEarnings = completed.reduce((s, b) => s + b.totalPrice, 0);
+  const recentCompleted = completed.slice(0, 3);
   const avgRating = (() => {
     const rated = bookings.filter(b => b.rating);
     if (!rated.length) return 0;
@@ -32,16 +41,16 @@ export default function Dashboard() {
       {/* Welcome */}
       <div className="bg-[#1A6B35] rounded-2xl p-6 text-white">
         <div className="text-sm text-white/70 font-medium">Good morning,</div>
-        <div className="text-2xl font-bold mt-1">{providerProfile.ownerName}</div>
-        <div className="text-white/60 text-sm mt-1">{providerProfile.name}</div>
+        <div className="text-2xl font-bold mt-1">{providerProfile?.name ?? '—'}</div>
+        <div className="text-white/60 text-sm mt-1">{providerProfile?.address ?? ''}</div>
         <div className="flex items-center gap-4 mt-4 pt-4 border-t border-white/20">
           <div className="text-center">
-            <div className="text-lg font-bold text-amber-300">{providerProfile.totalJobs}</div>
+            <div className="text-lg font-bold text-amber-300">{completed.length}</div>
             <div className="text-xs text-white/60">Total Jobs</div>
           </div>
           <div className="w-px h-8 bg-white/20" />
           <div className="text-center">
-            <div className="text-lg font-bold text-amber-300">⭐ {providerProfile.rating}</div>
+            <div className="text-lg font-bold text-amber-300">⭐ {providerProfile?.rating ?? '—'}</div>
             <div className="text-xs text-white/60">Rating</div>
           </div>
           <div className="w-px h-8 bg-white/20" />
@@ -106,6 +115,14 @@ export default function Dashboard() {
               <BookingCard key={b.id} booking={b} compact />
             ))}
           </div>
+        </div>
+      )}
+
+      {pending.length === 0 && active.length === 0 && (
+        <div className="bg-white rounded-2xl border border-border p-10 text-center">
+          <div className="text-4xl mb-3">🎉</div>
+          <div className="font-semibold text-foreground">All clear!</div>
+          <div className="text-sm text-muted-foreground mt-1">No pending or active bookings right now.</div>
         </div>
       )}
     </div>

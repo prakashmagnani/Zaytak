@@ -1,28 +1,27 @@
-import { pgTable, serial, text, integer, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, boolean, timestamp, numeric } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
+import { oilTypeEnum } from "./enums";
 
-export const oilBrandsTable = pgTable("oil_brands", {
-  id: serial("id").primaryKey(),
-  slug: text("slug").notNull().unique(),
-  name: text("name").notNull(),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
-
-export const oilGradesTable = pgTable("oil_grades", {
-  id: serial("id").primaryKey(),
-  brandId: integer("brand_id").notNull().references(() => oilBrandsTable.id, { onDelete: "cascade" }),
-  slug: text("slug").notNull().unique(),
+export const oilMastersTable = pgTable("oil_masters", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  brand: text("brand").notNull(),
   grade: text("grade").notNull(),
-  type: text("type").notNull(),
-  quantity: text("quantity").notNull(),
-  price: integer("price").notNull(),
+  oilType: oilTypeEnum("oil_type").notNull(),
+  quantity: numeric("quantity", { precision: 5, scale: 2 }).notNull(),
+  basePrice: numeric("base_price", { precision: 10, scale: 2 }).notNull(),
+  isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });
 
-export const insertOilBrandSchema = createInsertSchema(oilBrandsTable).omit({ id: true, createdAt: true });
-export const insertOilGradeSchema = createInsertSchema(oilGradesTable).omit({ id: true, createdAt: true });
-export type OilBrand = typeof oilBrandsTable.$inferSelect;
-export type OilGrade = typeof oilGradesTable.$inferSelect;
-export type InsertOilBrand = z.infer<typeof insertOilBrandSchema>;
-export type InsertOilGrade = z.infer<typeof insertOilGradeSchema>;
+export const vehicleMasterOilMapsTable = pgTable("vehicle_master_oil_maps", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  vehicleMasterId: text("vehicle_master_id").notNull(),
+  oilMasterId: text("oil_master_id").notNull().references(() => oilMastersTable.id),
+  isPrimary: boolean("is_primary").notNull().default(false),
+});
+
+export const insertOilMasterSchema = createInsertSchema(oilMastersTable).omit({ id: true, createdAt: true, updatedAt: true });
+export type OilMaster = typeof oilMastersTable.$inferSelect;
+export type InsertOilMaster = z.infer<typeof insertOilMasterSchema>;

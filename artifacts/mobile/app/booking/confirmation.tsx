@@ -29,27 +29,17 @@ export default function ConfirmationScreen() {
   const submitBooking = async () => {
     if (!flow.vehicle || !flow.oil || !flow.provider || !flow.slot) return;
     setLoading(true);
-    await new Promise((r) => setTimeout(r, 1200));
+    await new Promise((r) => setTimeout(r, 800));
     const booking = await addBooking({
-      vehicle: flow.vehicle,
+      vehicleId: flow.vehicle.id,
+      providerId: flow.provider.id,
+      oilMasterId: flow.oil.id,
       oilBrand: flow.oil.brand,
       oilGrade: flow.oil.grade,
       oilQuantity: flow.oil.quantity,
       oilPrice: flow.oil.price,
       addons: flow.addons,
-      provider: {
-        id: flow.provider.id,
-        name: flow.provider.name,
-        address: flow.provider.address,
-        rating: flow.provider.rating,
-        operatingHours: flow.provider.operatingHours,
-        distance: flow.provider.distance,
-        lat: flow.provider.lat,
-        lng: flow.provider.lng,
-      },
       slot: flow.slot,
-      status: "Pending",
-      qrCode: "ZYT-" + Date.now().toString().slice(-6),
       totalAmount,
     });
     setBookingId(booking.id);

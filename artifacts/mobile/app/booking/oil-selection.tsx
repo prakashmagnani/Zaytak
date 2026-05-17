@@ -1,7 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Modal,
   ScrollView,
@@ -12,16 +12,39 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBookingFlow } from "../../context/BookingFlowContext";
-import { getRecommendedOil, OIL_BRANDS, OilGrade } from "../../data/mockData";
+import { api } from "../../lib/api";
 import { useColors } from "../../hooks/useColors";
 import { useCurrency } from "../../hooks/useCurrency";
 
 const GRADE_TYPES = ["All", "Synthetic", "Semi-Synthetic", "Mineral"];
 
+interface ApiOilGrade {
+  id: string;
+  grade: string;
+  type: string;
+  quantity: string;
+  price: number;
+}
+
+interface ApiOilBrand {
+  id: string;
+  name: string;
+  grades: ApiOilGrade[];
+}
+
+function normalizeType(raw: string): string {
+  const map: Record<string, string> = {
+    SYNTHETIC: "Synthetic",
+    SEMI_SYNTHETIC: "Semi-Synthetic",
+    MINERAL: "Mineral",
+  };
+  return map[raw] ?? raw;
+}
+
 interface FlatOil {
   brandId: string;
   brandName: string;
-  grade: OilGrade;
+  grade: ApiOilGrade & { type: string };
 }
 
 export default function OilSelectionScreen() {
@@ -30,6 +53,7 @@ export default function OilSelectionScreen() {
   const insets = useSafeAreaInsets();
   const { flow, setOil } = useBookingFlow();
 
+  const [apiOilBrands, setApiOilBrands] = useState<ApiOilBrand[]>([]);
   const [selectedBrandFilter, setSelectedBrandFilter] = useState("All");
   const [selectedTypeFilter, setSelectedTypeFilter] = useState("All");
   const [selectedOil, setSelectedOil] = useState<FlatOil | null>(null);
@@ -37,17 +61,26 @@ export default function OilSelectionScreen() {
   const [recModalOil, setRecModalOil] = useState<FlatOil | null>(null);
   const [recAlternatives, setRecAlternatives] = useState<FlatOil[]>([]);
 
-  const brandFilters = ["All", ...OIL_BRANDS.map((b) => b.name)];
+  useEffect(() => {
+    api.getOils().then((brands) => {
+      setApiOilBrands(brands.map((b: ApiOilBrand) => ({
+        ...b,
+        grades: b.grades.map((g: ApiOilGrade) => ({ ...g, type: normalizeType(g.type) })),
+      })));
+    }).catch(() => {});
+  }, []);
+
+  const brandFilters = ["All", ...apiOilBrands.map((b) => b.name)];
 
   const flatOils: FlatOil[] = useMemo(() => {
     const all: FlatOil[] = [];
-    for (const brand of OIL_BRANDS) {
+    for (const brand of apiOilBrands) {
       for (const grade of brand.grades) {
         all.push({ brandId: brand.id, brandName: brand.name, grade });
       }
     }
     return all;
-  }, []);
+  }, [apiOilBrands]);
 
   const filteredOils = useMemo(() => {
     return flatOils.filter((o) => {
@@ -57,25 +90,19 @@ export default function OilSelectionScreen() {
     });
   }, [flatOils, selectedBrandFilter, selectedTypeFilter]);
 
-  const handleOpenRecommendation = () => {
+  const handleOpenRecommendation = useCallback(() => {
     if (!flow.vehicle) return;
-    const rec = getRecommendedOil(flow.vehicle.brand);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
-    let bestOil: FlatOil | null = null;
-    if (rec) {
-      bestOil = flatOils.find(
-        (o) => o.brandId === rec.brand.id && o.grade.id === rec.grade.id
-      ) ?? null;
-    }
-    if (!bestOil) {
-      bestOil = flatOils.find((o) => o.grade.type === "Synthetic" && o.brandName === "Shell") ?? flatOils[0];
-    }
+    const bestOil: FlatOil | null =
+      flatOils.find((o) => o.grade.type === "Synthetic" && o.brandName === "Shell") ??
+      flatOils.find((o) => o.grade.type === "Synthetic") ??
+      flatOils[0] ?? null;
 
     const alts = flatOils
       .filter(
         (o) =>
-          o.grade.id !== bestOil!.grade.id &&
+          o.grade.id !== bestOil?.grade.id &&
           o.grade.type === "Synthetic"
       )
       .slice(0, 3);
@@ -83,7 +110,7 @@ export default function OilSelectionScreen() {
     setRecModalOil(bestOil);
     setRecAlternatives(alts);
     setShowRecModal(true);
-  };
+  }, [flatOils, flow.vehicle]);
 
   const handleUseRecommended = (oil: FlatOil) => {
     setSelectedOil(oil);
@@ -94,6 +121,7 @@ export default function OilSelectionScreen() {
   const handleContinue = () => {
     if (!selectedOil) return;
     setOil({
+      id: selectedOil.grade.id,
       brand: selectedOil.brandName,
       grade: selectedOil.grade.grade,
       quantity: selectedOil.grade.quantity,

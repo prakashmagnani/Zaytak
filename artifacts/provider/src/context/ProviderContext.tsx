@@ -1,26 +1,68 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { BookingRequest, BookingStatus, CurrencyOption, MOCK_BOOKINGS, PROVIDER_PROFILE } from '../data/mockData';
+import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import { CurrencyOption } from '../data/mockData';
+
+export interface ProviderBooking {
+  id: string;
+  customerName: string;
+  customerPhone: string;
+  vehicleBrand: string;
+  vehicleModel: string;
+  vehicleYear: number;
+  vehiclePlate: string;
+  fuelType: string;
+  oilBrand: string;
+  oilGrade: string;
+  oilType: string;
+  addOns: string[];
+  scheduledDate: string;
+  scheduledTime: string;
+  address: string;
+  landmark?: string;
+  notes?: string;
+  totalPrice: number;
+  status: 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'IN_PROGRESS' | 'COMPLETED' | 'Pending' | 'Accepted' | 'Rejected' | 'InProgress' | 'Completed';
+  createdAt: string;
+  paymentMethod?: 'Cash' | 'Card' | 'CASH' | 'CARD';
+  proposedSubstitute?: {
+    oilBrand: string;
+    oilGrade: string;
+    reason: string;
+    status: 'Pending' | 'Approved' | 'Declined';
+  };
+  rating?: { stars: number; comment: string };
+}
+
+interface ProviderProfile {
+  id: string;
+  name: string;
+  address: string;
+  contactMobile: string;
+  rating: number;
+  reviewCount: number;
+  isShopOpen: boolean;
+}
 
 interface ProviderContextType {
   isLoggedIn: boolean;
-  providerProfile: typeof PROVIDER_PROFILE;
-  bookings: BookingRequest[];
+  providerProfile: ProviderProfile | null;
+  bookings: ProviderBooking[];
   currency: CurrencyOption;
+  token: string | null;
   setCurrency: (c: CurrencyOption) => void;
   formatPrice: (amount: number) => string;
-  login: (phone: string, otp: string) => boolean;
+  login: (phone: string, otp: string) => Promise<boolean>;
   logout: () => void;
-  acceptBooking: (id: string) => void;
-  rejectBooking: (id: string) => void;
-  startJob: (id: string, paymentMethod: 'Cash' | 'Card') => void;
-  completeJob: (id: string) => void;
-  proposeSubstitute: (id: string, oilBrand: string, oilGrade: string, reason: string) => void;
+  acceptBooking: (id: string) => Promise<void>;
+  rejectBooking: (id: string) => Promise<void>;
+  startJob: (id: string, paymentMethod: 'Cash' | 'Card') => Promise<void>;
+  completeJob: (id: string) => Promise<void>;
+  proposeSubstitute: (id: string, oilBrand: string, oilGrade: string, reason: string) => Promise<void>;
+  refreshBookings: () => Promise<void>;
 }
 
 const ProviderContext = createContext<ProviderContextType | null>(null);
 
-const STORAGE_KEY = 'zaytak_provider_bookings';
-const AUTH_KEY = 'zaytak_provider_auth';
+const TOKEN_KEY = 'zaytak_provider_token';
 const CURRENCY_KEY = 'zaytak_currency';
 
 const CURRENCY_SYMBOLS: Record<CurrencyOption, string> = {
@@ -31,80 +73,165 @@ const CURRENCY_SYMBOLS: Record<CurrencyOption, string> = {
   EUR: '€',
 };
 
+function getApiBase(): string {
+  return '/api';
+}
+
+async function apiReq<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  token?: string | null
+): Promise<T> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  const res = await fetch(`${getApiBase()}${path}`, {
+    method,
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: 'Request failed' }));
+    throw new Error((err as any).error ?? 'Request failed');
+  }
+  return res.json() as Promise<T>;
+}
+
 export function ProviderProvider({ children }: { children: ReactNode }) {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [bookings, setBookings] = useState<BookingRequest[]>([]);
+  const [token, setTokenState] = useState<string | null>(null);
+  const [providerProfile, setProviderProfile] = useState<ProviderProfile | null>(null);
+  const [bookings, setBookings] = useState<ProviderBooking[]>([]);
   const [currency, setCurrencyState] = useState<CurrencyOption>('IQD');
 
   useEffect(() => {
-    const auth = localStorage.getItem(AUTH_KEY);
-    if (auth === 'true') setIsLoggedIn(true);
-
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      try { setBookings(JSON.parse(saved)); } catch { setBookings(MOCK_BOOKINGS); }
-    } else {
-      setBookings(MOCK_BOOKINGS);
-    }
-
+    const savedToken = localStorage.getItem(TOKEN_KEY);
     const savedCurrency = localStorage.getItem(CURRENCY_KEY) as CurrencyOption | null;
-    if (savedCurrency && CURRENCY_SYMBOLS[savedCurrency]) {
-      setCurrencyState(savedCurrency);
+    if (savedCurrency && CURRENCY_SYMBOLS[savedCurrency]) setCurrencyState(savedCurrency);
+
+    if (savedToken) {
+      setTokenState(savedToken);
+      apiReq<ProviderProfile>('GET', '/provider/me', undefined, savedToken)
+        .then((profile) => {
+          setProviderProfile(profile);
+          setIsLoggedIn(true);
+          return apiReq<ProviderBooking[]>('GET', '/provider/bookings', undefined, savedToken);
+        })
+        .then(setBookings)
+        .catch(() => {
+          localStorage.removeItem(TOKEN_KEY);
+        });
     }
   }, []);
 
-  const saveBookings = (b: BookingRequest[]) => {
-    setBookings(b);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(b));
-  };
-
-  const setCurrency = (c: CurrencyOption) => {
+  const setCurrency = useCallback((c: CurrencyOption) => {
     setCurrencyState(c);
     localStorage.setItem(CURRENCY_KEY, c);
-  };
+    fetch('/api/settings/currency', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ currency: c }),
+    }).catch(() => {});
+  }, []);
 
-  const formatPrice = (amount: number): string => {
-    const symbol = CURRENCY_SYMBOLS[currency] ?? 'IQD';
-    const formatted = amount.toLocaleString('en-US');
-    return `${symbol} ${formatted}`;
-  };
+  const formatPrice = useCallback(
+    (amount: number): string => {
+      const symbol = CURRENCY_SYMBOLS[currency] ?? 'IQD';
+      return `${symbol} ${amount.toLocaleString('en-US')}`;
+    },
+    [currency]
+  );
 
-  const login = (phone: string, otp: string): boolean => {
-    if (otp === '123456' && phone.length >= 9) {
+  const login = useCallback(async (phone: string, otp: string): Promise<boolean> => {
+    try {
+      const { token: newToken, provider } = await apiReq<{ token: string; provider: ProviderProfile }>(
+        'POST',
+        '/provider/auth/verify-otp',
+        { mobile: phone, otp }
+      );
+      localStorage.setItem(TOKEN_KEY, newToken);
+      setTokenState(newToken);
+      setProviderProfile(provider);
       setIsLoggedIn(true);
-      localStorage.setItem(AUTH_KEY, 'true');
+      const books = await apiReq<ProviderBooking[]>('GET', '/provider/bookings', undefined, newToken);
+      setBookings(books);
       return true;
+    } catch {
+      return false;
     }
-    return false;
-  };
+  }, []);
 
-  const logout = () => {
+  const logout = useCallback(() => {
+    localStorage.removeItem(TOKEN_KEY);
+    setTokenState(null);
     setIsLoggedIn(false);
-    localStorage.removeItem(AUTH_KEY);
-  };
+    setProviderProfile(null);
+    setBookings([]);
+  }, []);
 
-  const updateStatus = (id: string, status: BookingStatus, extra?: Partial<BookingRequest>) =>
-    saveBookings(bookings.map(b => b.id === id ? { ...b, status, ...extra } : b));
+  const refreshBookings = useCallback(async () => {
+    if (!token) return;
+    const books = await apiReq<ProviderBooking[]>('GET', '/provider/bookings', undefined, token);
+    setBookings(books);
+  }, [token]);
 
-  const acceptBooking = (id: string) => updateStatus(id, 'Accepted');
-  const rejectBooking = (id: string) => updateStatus(id, 'Rejected');
+  const patchStatus = useCallback(
+    async (id: string, status: string, extra?: Record<string, unknown>) => {
+      const updated = await apiReq<ProviderBooking>(
+        'PATCH',
+        `/provider/bookings/${id}/status`,
+        { status, ...extra },
+        token
+      );
+      setBookings((prev) => prev.map((b) => (b.id === id ? updated : b)));
+    },
+    [token]
+  );
 
-  const startJob = (id: string, paymentMethod: 'Cash' | 'Card') =>
-    updateStatus(id, 'InProgress', { paymentMethod });
+  const acceptBooking = useCallback((id: string) => patchStatus(id, 'ACCEPTED'), [patchStatus]);
+  const rejectBooking = useCallback((id: string) => patchStatus(id, 'REJECTED'), [patchStatus]);
 
-  const completeJob = (id: string) => updateStatus(id, 'Completed');
+  const startJob = useCallback(
+    (id: string, paymentMethod: 'Cash' | 'Card') =>
+      patchStatus(id, 'IN_PROGRESS', { paymentMethod: paymentMethod.toUpperCase() }),
+    [patchStatus]
+  );
 
-  const proposeSubstitute = (id: string, oilBrand: string, oilGrade: string, reason: string) =>
-    saveBookings(bookings.map(b => b.id === id
-      ? { ...b, proposedSubstitute: { oilBrand, oilGrade, reason, status: 'Pending' } }
-      : b));
+  const completeJob = useCallback((id: string) => patchStatus(id, 'COMPLETED'), [patchStatus]);
+
+  const proposeSubstitute = useCallback(
+    async (id: string, oilBrand: string, oilGrade: string, reason: string) => {
+      await apiReq(
+        'POST',
+        `/provider/bookings/${id}/substitute`,
+        { altBrand: oilBrand, altGrade: oilGrade, newPrice: 0, reason },
+        token
+      );
+      await refreshBookings();
+    },
+    [token, refreshBookings]
+  );
 
   return (
-    <ProviderContext.Provider value={{
-      isLoggedIn, providerProfile: PROVIDER_PROFILE, bookings,
-      currency, setCurrency, formatPrice,
-      login, logout, acceptBooking, rejectBooking, startJob, completeJob, proposeSubstitute,
-    }}>
+    <ProviderContext.Provider
+      value={{
+        isLoggedIn,
+        providerProfile,
+        bookings,
+        currency,
+        token,
+        setCurrency,
+        formatPrice,
+        login,
+        logout,
+        acceptBooking,
+        rejectBooking,
+        startJob,
+        completeJob,
+        proposeSubstitute,
+        refreshBookings,
+      }}
+    >
       {children}
     </ProviderContext.Provider>
   );

@@ -1,11 +1,11 @@
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ProviderCard from "../../components/ProviderCard";
 import { useBookingFlow } from "../../context/BookingFlowContext";
-import { PROVIDERS } from "../../data/mockData";
+import { api } from "../../lib/api";
 import { useColors } from "../../hooks/useColors";
 import { useCurrency } from "../../hooks/useCurrency";
 
@@ -14,9 +14,14 @@ export default function ProvidersScreen() {
   const { formatPrice } = useCurrency();
   const insets = useSafeAreaInsets();
   const { flow, setProvider } = useBookingFlow();
+  const [allProviders, setAllProviders] = useState<any[]>([]);
   const [showOpenOnly, setShowOpenOnly] = useState(false);
 
-  const providers = showOpenOnly ? PROVIDERS.filter((p) => p.isOpen) : PROVIDERS;
+  useEffect(() => {
+    api.getProviders().then(setAllProviders).catch(() => {});
+  }, []);
+
+  const providers = showOpenOnly ? allProviders.filter((p) => p.isOpen) : allProviders;
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>

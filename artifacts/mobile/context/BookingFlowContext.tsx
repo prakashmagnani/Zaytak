@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState } from "react";
 import { Vehicle } from "./AppContext";
 
 export interface OilOption {
+  id: string;
   brand: string;
   grade: string;
   quantity: string;

@@ -40,8 +40,8 @@ export default function Layout({ children }: { children: ReactNode }) {
   const { logout, bookings, providerProfile } = useProvider();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  const pendingCount = bookings.filter(b => b.status === 'Pending').length;
-  const activeCount = bookings.filter(b => b.status === 'Accepted' || b.status === 'InProgress').length;
+  const pendingCount = bookings.filter(b => b.status === 'Pending' || b.status === 'PENDING').length;
+  const activeCount = bookings.filter(b => ['Accepted', 'ACCEPTED', 'InProgress', 'IN_PROGRESS'].includes(b.status)).length;
 
   const navItems: NavItem[] = [
     { label: 'Dashboard', path: '/', icon: 'home' },
@@ -62,7 +62,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             <div className="text-white/60 text-xs">Provider Portal</div>
           </div>
         </div>
-        <div className="mt-4 text-xs text-white/50 truncate">{providerProfile.name}</div>
+        <div className="mt-4 text-xs text-white/50 truncate">{providerProfile?.name ?? ''}</div>
       </div>
 
       <nav className="flex-1 p-4 space-y-1">
@@ -130,7 +130,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           </h1>
           <div className="ml-auto flex items-center gap-2">
             <div className="w-8 h-8 rounded-full bg-[#1A6B35] flex items-center justify-center text-white text-xs font-bold">
-              {providerProfile.ownerName[0]}
+              {(providerProfile?.name ?? 'P')[0]}
             </div>
           </div>
         </header>

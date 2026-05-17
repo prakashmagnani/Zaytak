@@ -10,13 +10,18 @@ interface Props {
   booking: Booking;
 }
 
-const STATUS_CONFIG = {
-  Pending: { label: "Pending", color: "#D97706", bg: "#FEF3C7", icon: "clock" },
-  Accepted: { label: "Accepted", color: "#16A34A", bg: "#DCFCE7", icon: "check-circle" },
-  Rejected: { label: "Rejected", color: "#DC2626", bg: "#FEE2E2", icon: "x-circle" },
+const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string; icon: string }> = {
+  Pending:    { label: "Pending",     color: "#D97706", bg: "#FEF3C7", icon: "clock" },
+  PENDING:    { label: "Pending",     color: "#D97706", bg: "#FEF3C7", icon: "clock" },
+  Accepted:   { label: "Accepted",    color: "#16A34A", bg: "#DCFCE7", icon: "check-circle" },
+  ACCEPTED:   { label: "Accepted",    color: "#16A34A", bg: "#DCFCE7", icon: "check-circle" },
+  Rejected:   { label: "Rejected",    color: "#DC2626", bg: "#FEE2E2", icon: "x-circle" },
+  REJECTED:   { label: "Rejected",    color: "#DC2626", bg: "#FEE2E2", icon: "x-circle" },
   InProgress: { label: "In Progress", color: "#2563EB", bg: "#DBEAFE", icon: "activity" },
-  Completed: { label: "Completed", color: "#1A6B35", bg: "#E8F5E9", icon: "check-square" },
-} as const;
+  IN_PROGRESS:{ label: "In Progress", color: "#2563EB", bg: "#DBEAFE", icon: "activity" },
+  Completed:  { label: "Completed",   color: "#1A6B35", bg: "#E8F5E9", icon: "check-square" },
+  COMPLETED:  { label: "Completed",   color: "#1A6B35", bg: "#E8F5E9", icon: "check-square" },
+};
 
 export default function BookingCard({ booking }: Props) {
   const colors = useColors();

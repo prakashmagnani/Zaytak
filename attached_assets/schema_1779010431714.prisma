@@ -1,0 +1,808 @@
+// =============================================================================
+// Zaytak (زيتك) — On-Demand Vehicle Service Platform
+// Prisma Database Schema — v2.0 (Revised)
+// Generated from BRD v5.0 (15 March 2026)
+//
+// Changes from v1.0:
+//  [1] ProviderAddOnOffering      — per-provider add-on price override + isSuspended flag
+//  [2] AddOnPriceHistory          — audit trail for global add-on price changes
+//      ProviderAddOnPriceHistory  — audit trail for per-provider override changes
+//  [3] BookingAddOn               — stores providerAddOnOfferingId to trace exact price source
+//  [4] AddOnSubstitution          — provider proposes alternative add-on part (mirrors OilSubstitution)
+//  [5] ProviderOilPricing         — per-provider oil price override + promotional pricing (BRD §4.3.3)
+//  [6] ProviderAvailabilitySlot   — added slotDurationMin + bufferMinutes
+//  [7] BookingAuditLog            — added explicit adminId FK for admin-initiated actions
+//  [8] AdminUser                  — added role enum + lastLoginAt
+// =============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// =============================================================================
+// ENUMS
+// =============================================================================
+
+enum Language {
+  EN
+  AR
+}
+
+enum FuelType {
+  PETROL
+  DIESEL
+  HYBRID
+  ELECTRIC
+}
+
+enum CarType {
+  SEDAN
+  SUV
+  HATCHBACK
+  PICKUP
+  VAN
+  COUPE
+  CONVERTIBLE
+  OTHER
+}
+
+enum OilType {
+  SYNTHETIC
+  SEMI_SYNTHETIC
+  MINERAL
+}
+
+enum BookingStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+}
+
+enum CommissionType {
+  PERCENTAGE
+  FIXED
+}
+
+enum NotificationChannel {
+  PUSH
+  IN_APP
+  WHATSAPP
+}
+
+enum NotificationEvent {
+  BOOKING_SUBMITTED
+  BOOKING_ACCEPTED
+  BOOKING_REJECTED
+  QR_SCANNED
+  PAYMENT_PROMPT
+  SERVICE_COMPLETED
+  SERVICE_NOT_COMPLETED
+  ARRIVAL_REMINDER
+  OIL_SUBSTITUTION_REQUEST
+  OIL_SUBSTITUTION_APPROVED
+  OIL_SUBSTITUTION_REJECTED
+  ADDON_SUBSTITUTION_REQUEST    // [4]
+  ADDON_SUBSTITUTION_APPROVED   // [4]
+  ADDON_SUBSTITUTION_REJECTED   // [4]
+  RATING_REMINDER
+}
+
+enum BannerPosition {
+  PRIMARY    // Top of customer home screen
+  SECONDARY  // Mid-page promotional position
+}
+
+enum BannerRedirectType {
+  PROVIDER_PROFILE
+  OFFER_DETAILS
+  SERVICE_BOOKING
+  EXTERNAL_URL
+}
+
+enum RegionalSpec {
+  GCC
+  OTHER
+}
+
+enum AddOnServiceType {
+  OIL_FILTER_REPLACEMENT
+  AC_FILTER_REPLACEMENT
+  COMPUTERISED_ENGINE_CHECK
+  OTHER
+}
+
+enum PartOrigin {
+  INDIA
+  CHINA
+  UAE
+  OTHER
+}
+
+enum AdminRole {             // [8]
+  SUPER_ADMIN
+  OPS_ADMIN
+  SUPPORT_ADMIN
+}
+
+// =============================================================================
+// CUSTOMER / AUTH
+// =============================================================================
+
+model Customer {
+  id                String         @id @default(cuid())
+  mobileNumber      String         @unique
+  name              String         // mandatory (BRD §4.1.2)
+  address           String?        // optional
+  secondaryPhone    String?        // optional; must follow valid format if provided
+  landmark          String?        // optional
+  preferredLanguage Language       @default(EN)
+  isActive          Boolean        @default(true)
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  otpSessions       OtpSession[]
+  vehicles          Vehicle[]
+  bookings          Booking[]
+  ratings           Rating[]
+  notifications     Notification[]
+
+  @@map("customers")
+}
+
+model OtpSession {
+  id          String    @id @default(cuid())
+  customerId  String?   // null before first successful verification (new user)
+  mobile      String
+  otp         String    // stored as bcrypt hash — never plaintext
+  expiresAt   DateTime
+  verified    Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+
+  customer    Customer? @relation(fields: [customerId], references: [id])
+
+  @@index([mobile])
+  @@map("otp_sessions")
+}
+
+// =============================================================================
+// VEHICLE MASTER & CUSTOMER GARAGE
+// =============================================================================
+
+/// Admin-managed vehicle master data (Make / Model / Trim / Regional Specs — BRD §4.3.2)
+model VehicleMaster {
+  id              String        @id @default(cuid())
+  make            String        // e.g. Toyota
+  model           String        // e.g. Camry
+  trim            String?       // e.g. 2.5L LE
+  regionalSpec    RegionalSpec  @default(GCC)
+  engineOilLitres Decimal       @db.Decimal(4, 2) // BACKEND ONLY — never exposed in customer UI (BR-VEH-04)
+  isActive        Boolean       @default(true)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  compatibleOils  VehicleMasterOilMap[]
+  vehicles        Vehicle[]
+
+  @@unique([make, model, trim, regionalSpec])
+  @@map("vehicle_masters")
+}
+
+/// FK1 / FK2 oil compatibility links — feeds the Oil Recommendation Engine (BR-OILREC-01)
+model VehicleMasterOilMap {
+  id              String        @id @default(cuid())
+  vehicleMasterId String
+  oilMasterId     String
+  isPrimary       Boolean       @default(false) // true = FK1 (primary recommendation), false = FK2
+
+  vehicleMaster   VehicleMaster @relation(fields: [vehicleMasterId], references: [id])
+  oilMaster       OilMaster     @relation(fields: [oilMasterId], references: [id])
+
+  @@unique([vehicleMasterId, oilMasterId])
+  @@map("vehicle_master_oil_maps")
+}
+
+/// Customer garage — stores each registered vehicle (BR-VEH-01)
+model Vehicle {
+  id              String         @id @default(cuid())
+  customerId      String
+  vehicleMasterId String?        // nullable if vehicle was entered manually
+  vehicleName     String         // customer-facing display label
+  fuelType        FuelType
+  carType         CarType
+  brand           String
+  modelYear       Int
+  plateNumber     String
+  isDefault       Boolean        @default(false)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  customer        Customer       @relation(fields: [customerId], references: [id])
+  vehicleMaster   VehicleMaster? @relation(fields: [vehicleMasterId], references: [id])
+  bookings        Booking[]
+
+  @@index([customerId])
+  @@map("vehicles")
+}
+
+// =============================================================================
+// OIL MASTER  (Admin single source of truth — BRD §4.3.3)
+// =============================================================================
+
+model OilMaster {
+  id          String    @id @default(cuid())
+  brand       String    // VISIBLE to customer  (e.g. Shell, Castrol, Mobil)
+  grade       String    // VISIBLE to customer  (e.g. SP 5W30, SN 10W40)
+  oilType     OilType   // HIDDEN from customer UI — used in backend logic only (BR-OIL-05)
+  quantity    Decimal   @db.Decimal(5, 2)  // litres — VISIBLE (BR-OIL-03)
+  basePrice   Decimal   @db.Decimal(10, 2) // platform base price — VISIBLE to customer
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  priceHistory          OilPriceHistory[]
+  vehicleCompatibility  VehicleMasterOilMap[]
+  providerOilOfferings  ProviderOilOffering[]
+  providerOilPricing    ProviderOilPricing[]    // [5] per-provider overrides & promos
+  bookingOils           Booking[]               @relation("BookingOil")
+  substitutionOriginals OilSubstitution[]       @relation("OriginalOil")
+  substitutionAlts      OilSubstitution[]       @relation("AlternativeOil")
+
+  @@unique([brand, grade, quantity])
+  @@map("oil_masters")
+}
+
+/// Immutable audit log for every oil price change (BRD §4.3.3)
+model OilPriceHistory {
+  id               String    @id @default(cuid())
+  oilMasterId      String
+  previousPrice    Decimal   @db.Decimal(10, 2)
+  newPrice         Decimal   @db.Decimal(10, 2)
+  changedAt        DateTime  @default(now())
+  changedByAdminId String
+
+  oilMaster        OilMaster @relation(fields: [oilMasterId], references: [id])
+  changedBy        AdminUser @relation(fields: [changedByAdminId], references: [id])
+
+  @@index([oilMasterId])
+  @@map("oil_price_histories")
+}
+
+// =============================================================================
+// ADD-ON SERVICES  (Admin-managed globally — BRD §4.3.4)
+// =============================================================================
+
+model AddOnService {
+  id              String              @id @default(cuid())
+  name            String              // e.g. Oil Filter Replacement
+  serviceType     AddOnServiceType
+  partOrigin      PartOrigin?
+  applicableMake  String?             // null = applies to all makes
+  description     String?
+  globalPrice     Decimal             @db.Decimal(10, 2) // platform-wide base price
+  isActive        Boolean             @default(true)
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  // [1] Per-provider offerings (price override + suspension)
+  providerOfferings    ProviderAddOnOffering[]
+
+  // [2] Global price audit trail
+  priceHistory         AddOnPriceHistory[]
+
+  bookingAddOns        BookingAddOn[]
+
+  // [4] Add-on substitution back-references (named relations)
+  substitutionOriginals AddOnSubstitution[] @relation("OriginalAddOn")
+  substitutionAlts      AddOnSubstitution[] @relation("AlternativeAddOn")
+
+  @@map("add_on_services")
+}
+
+// -----------------------------------------------------------------------------
+// [1] NEW — Per-provider add-on offering
+//     Mirrors ProviderOilOffering pattern.
+//     Allows each provider to:
+//       (a) override globalPrice with their own price
+//       (b) suspend this add-on (e.g. out of AC filters) without affecting others
+// -----------------------------------------------------------------------------
+model ProviderAddOnOffering {
+  id              String       @id @default(cuid())
+  providerId      String
+  addOnServiceId  String
+
+  // null = fall back to AddOnService.globalPrice
+  overridePrice   Decimal?     @db.Decimal(10, 2)
+
+  isSuspended     Boolean      @default(false)
+  suspendedAt     DateTime?
+  suspendedReason String?      // optional note, e.g. "Out of stock — India-origin filter"
+
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  provider        ServiceProvider       @relation(fields: [providerId],    references: [id])
+  addOnService    AddOnService          @relation(fields: [addOnServiceId], references: [id])
+
+  // [2] Per-provider price override audit
+  priceHistory    ProviderAddOnPriceHistory[]
+
+  // [3] BookingAddOns that used this specific offering
+  bookingAddOns   BookingAddOn[]
+
+  @@unique([providerId, addOnServiceId])
+  @@map("provider_add_on_offerings")
+}
+
+// -----------------------------------------------------------------------------
+// [2] NEW — Audit trail for global add-on price changes (mirrors OilPriceHistory)
+// -----------------------------------------------------------------------------
+model AddOnPriceHistory {
+  id               String       @id @default(cuid())
+  addOnServiceId   String
+  previousPrice    Decimal      @db.Decimal(10, 2)
+  newPrice         Decimal      @db.Decimal(10, 2)
+  changedAt        DateTime     @default(now())
+  changedByAdminId String
+
+  addOnService     AddOnService @relation(fields: [addOnServiceId],   references: [id])
+  changedBy        AdminUser    @relation(fields: [changedByAdminId], references: [id])
+
+  @@index([addOnServiceId])
+  @@map("add_on_price_histories")
+}
+
+// -----------------------------------------------------------------------------
+// [2] NEW — Audit trail for per-provider add-on price override changes
+// -----------------------------------------------------------------------------
+model ProviderAddOnPriceHistory {
+  id                      String                @id @default(cuid())
+  providerAddOnOfferingId String
+  previousPrice           Decimal?              @db.Decimal(10, 2) // null = was using global price
+  newPrice                Decimal?              @db.Decimal(10, 2) // null = reverting to global price
+  changedAt               DateTime              @default(now())
+  changedByAdminId        String
+
+  offering                ProviderAddOnOffering @relation(fields: [providerAddOnOfferingId], references: [id])
+  changedBy               AdminUser             @relation(fields: [changedByAdminId],         references: [id])
+
+  @@index([providerAddOnOfferingId])
+  @@map("provider_add_on_price_histories")
+}
+
+// =============================================================================
+// SERVICE PROVIDERS  (Admin-onboarded — BRD §4.2.1, §4.3.1)
+// =============================================================================
+
+model ServiceProvider {
+  id                  String          @id @default(cuid())
+  name                String
+  logoUrl             String?
+  address             String
+  latitude            Decimal         @db.Decimal(10, 7)
+  longitude           Decimal         @db.Decimal(10, 7)
+  contactPersonName   String
+  contactMobile       String
+  defaultRating       Decimal         @db.Decimal(3, 2) @default(0)
+  workingHoursStart   String          // "08:00"
+  workingHoursEnd     String          // "20:00"
+  commissionType      CommissionType
+  commissionPct       Decimal?        @db.Decimal(5, 2)   // used when commissionType = PERCENTAGE
+  commissionFixed     Decimal?        @db.Decimal(10, 2)  // used when commissionType = FIXED
+  effectiveFrom       DateTime
+  effectiveTo         DateTime?
+  isEnabled           Boolean         @default(true)      // Admin-level gate (BRD §4.3.1)
+  isShopOpen          Boolean         @default(true)      // Provider self-toggle (BR-AVAIL-01/02)
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  loginCredential     ProviderCredential?
+  oilOfferings        ProviderOilOffering[]
+  oilPricing          ProviderOilPricing[]          // [5]
+  addOnOfferings      ProviderAddOnOffering[]        // [1]
+  availabilitySlots   ProviderAvailabilitySlot[]
+  bookings            Booking[]
+  notifications       Notification[]
+  performanceSummary  ProviderPerformanceSummary?
+
+  @@map("service_providers")
+}
+
+model ProviderCredential {
+  id            String          @id @default(cuid())
+  providerId    String          @unique
+  passwordHash  String
+  lastLoginAt   DateTime?
+  createdAt     DateTime        @default(now())
+
+  provider      ServiceProvider @relation(fields: [providerId], references: [id])
+
+  @@map("provider_credentials")
+}
+
+/// Controls whether a provider offers a specific oil (BR-AVAIL-03/04)
+model ProviderOilOffering {
+  id           String          @id @default(cuid())
+  providerId   String
+  oilMasterId  String
+  isSuspended  Boolean         @default(false)
+  suspendedAt  DateTime?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  provider     ServiceProvider @relation(fields: [providerId],  references: [id])
+  oilMaster    OilMaster       @relation(fields: [oilMasterId], references: [id])
+
+  @@unique([providerId, oilMasterId])
+  @@map("provider_oil_offerings")
+}
+
+// -----------------------------------------------------------------------------
+// [5] NEW — Per-provider oil price override + promotional pricing
+//     Admin configures provider-level offers / discounts (BRD §4.3.3).
+//     effectiveTo = null means the pricing is open-ended.
+// -----------------------------------------------------------------------------
+model ProviderOilPricing {
+  id             String          @id @default(cuid())
+  providerId     String
+  oilMasterId    String
+  overridePrice  Decimal         @db.Decimal(10, 2)
+  isPromo        Boolean         @default(false)  // true = promotional / discount pricing
+  promoLabel     String?         // e.g. "Ramadan Offer", "Summer Deal"
+  effectiveFrom  DateTime
+  effectiveTo    DateTime?       // null = open-ended
+  isActive       Boolean         @default(true)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  provider       ServiceProvider @relation(fields: [providerId],  references: [id])
+  oilMaster      OilMaster       @relation(fields: [oilMasterId], references: [id])
+
+  @@unique([providerId, oilMasterId, effectiveFrom])
+  @@map("provider_oil_pricing")
+}
+
+/// Appointment slots — same-day / next-day only (BRD §4.1.9)
+model ProviderAvailabilitySlot {
+  id               String          @id @default(cuid())
+  providerId       String
+  slotDate         DateTime        @db.Date
+  slotTime         String          // "09:00"
+  slotDurationMin  Int             @default(30)  // [6] service duration in minutes
+  bufferMinutes    Int             @default(15)  // [6] gap between consecutive slots
+  isBooked         Boolean         @default(false)
+  createdAt        DateTime        @default(now())
+
+  provider         ServiceProvider @relation(fields: [providerId], references: [id])
+  booking          Booking?
+
+  @@unique([providerId, slotDate, slotTime])
+  @@map("provider_availability_slots")
+}
+
+/// Aggregated provider performance metrics (BRD §4.2.6)
+model ProviderPerformanceSummary {
+  id                String          @id @default(cuid())
+  providerId        String          @unique
+  totalBookings     Int             @default(0)
+  completedServices Int             @default(0)
+  rejectedBookings  Int             @default(0)
+  averageRating     Decimal         @db.Decimal(3, 2) @default(0)
+  totalRevenue      Decimal         @db.Decimal(12, 2) @default(0)
+  updatedAt         DateTime        @updatedAt
+
+  provider          ServiceProvider @relation(fields: [providerId], references: [id])
+
+  @@map("provider_performance_summaries")
+}
+
+// =============================================================================
+// BOOKINGS  (BRD §5, §6)
+// =============================================================================
+
+model Booking {
+  id               String        @id @default(cuid())
+  customerId       String
+  vehicleId        String
+  providerId       String
+  slotId           String        @unique   // @unique prevents double-booking (BRD §4.1.9)
+  oilMasterId      String                  // BR-OIL-04
+
+  // Pricing snapshot — all amounts frozen at submission time
+  baseOilPrice     Decimal       @db.Decimal(10, 2)
+  addOnsTotal      Decimal       @db.Decimal(10, 2) @default(0)
+  totalAmount      Decimal       @db.Decimal(10, 2)
+
+  // Was a provider-level promo price applied to the oil? [5]
+  oilPromoApplied  Boolean       @default(false)
+  oilPromoLabel    String?
+
+  status           BookingStatus @default(PENDING)
+  paymentMethod    PaymentMethod?           // captured post-QR scan (BRD §6 Step 7)
+  paymentConfirmed Boolean       @default(false)
+
+  // Full lifecycle timestamps
+  submittedAt      DateTime      @default(now())
+  acceptedAt       DateTime?
+  rejectedAt       DateTime?
+  serviceStartedAt DateTime?
+  completedAt      DateTime?
+  autoNotifiedAt   DateTime?     // BR-EXEC-03: 1-hr auto-notify if not marked complete
+
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  customer         Customer                 @relation(fields: [customerId], references: [id])
+  vehicle          Vehicle                  @relation(fields: [vehicleId],  references: [id])
+  provider         ServiceProvider          @relation(fields: [providerId], references: [id])
+  slot             ProviderAvailabilitySlot @relation(fields: [slotId],     references: [id])
+  oilMaster        OilMaster                @relation("BookingOil", fields: [oilMasterId], references: [id])
+
+  addOns             BookingAddOn[]
+  qrCode             QrCode?
+  rating             Rating?
+  oilSubstitution    OilSubstitution?
+  addOnSubstitutions AddOnSubstitution[]    // [4]
+  notifications      Notification[]
+  auditLogs          BookingAuditLog[]
+
+  @@index([customerId])
+  @@index([providerId])
+  @@index([status])
+  @@map("bookings")
+}
+
+// -----------------------------------------------------------------------------
+// [3] REVISED — BookingAddOn
+//     Now also stores providerAddOnOfferingId so we know exactly which
+//     offering (global or provider-overridden) was active at booking time.
+//     priceSnapshot is still the immutable frozen price regardless of future changes.
+// -----------------------------------------------------------------------------
+model BookingAddOn {
+  id                      String                 @id @default(cuid())
+  bookingId               String
+  addOnServiceId          String
+
+  // Which offering was used — null means global price was in effect
+  providerAddOnOfferingId String?                // [3]
+
+  // Immutable frozen price at booking time
+  priceSnapshot           Decimal                @db.Decimal(10, 2)
+
+  // Was this line item later fulfilled with a substitute part? [4]
+  wasSubstituted          Boolean                @default(false)
+
+  createdAt               DateTime               @default(now())
+
+  booking          Booking                @relation(fields: [bookingId],               references: [id])
+  addOnService     AddOnService           @relation(fields: [addOnServiceId],           references: [id])
+  providerOffering ProviderAddOnOffering? @relation(fields: [providerAddOnOfferingId], references: [id])
+
+  @@unique([bookingId, addOnServiceId])
+  @@map("booking_add_ons")
+}
+
+// =============================================================================
+// QR CODE SYSTEM  (BRD §6)
+// =============================================================================
+
+model QrCode {
+  id          String     @id @default(cuid())
+  bookingId   String     @unique
+  token       String     @unique   // cryptographically random; tamper-evident
+  isUsed      Boolean    @default(false)
+  scannedAt   DateTime?
+  scannedBy   String?              // providerId at time of scan
+  generatedAt DateTime   @default(now())
+
+  booking     Booking    @relation(fields: [bookingId], references: [id])
+  auditLog    QrAuditLog?
+
+  @@map("qr_codes")
+}
+
+/// Full event log for every QR scan (BRD §6.2)
+model QrAuditLog {
+  id                  String         @id @default(cuid())
+  qrCodeId            String         @unique
+  bookingId           String
+  scannedAt           DateTime
+  paymentMethod       PaymentMethod?
+  paymentConfirmedAt  DateTime?
+  transactionAmount   Decimal        @db.Decimal(10, 2)
+  providerSnapshot    Json           // full provider record snapshot at scan time
+
+  qrCode              QrCode         @relation(fields: [qrCodeId], references: [id])
+
+  @@map("qr_audit_logs")
+}
+
+// =============================================================================
+// OIL SUBSTITUTION  (BRD §4.2.5 — Critical New Feature)
+// =============================================================================
+
+model OilSubstitution {
+  id                  String    @id @default(cuid())
+  bookingId           String    @unique
+  originalOilId       String
+  alternativeOilId    String
+  originalPrice       Decimal   @db.Decimal(10, 2)
+  updatedPrice        Decimal   @db.Decimal(10, 2)
+  proposedAt          DateTime  @default(now())
+  proposedByProvider  String    // providerId
+
+  // null = pending customer response; true = approved; false = rejected (BR-SUB-01)
+  customerApproved    Boolean?
+  approvedAt          DateTime?
+  rejectedAt          DateTime?
+
+  booking             Booking   @relation(fields: [bookingId],        references: [id])
+  originalOil         OilMaster @relation("OriginalOil",    fields: [originalOilId],     references: [id])
+  alternativeOil      OilMaster @relation("AlternativeOil", fields: [alternativeOilId],  references: [id])
+
+  @@map("oil_substitutions")
+}
+
+// =============================================================================
+// [4] NEW — ADD-ON SUBSTITUTION
+//     Provider proposes an alternative part for an add-on service
+//     (e.g. UAE-origin AC filter instead of China-origin due to stock shortage).
+//     Mirrors OilSubstitution exactly:
+//       — mandatory customer consent before proceeding
+//       — price recalculation reflected
+//       — full audit trail maintained
+// =============================================================================
+
+model AddOnSubstitution {
+  id                    String       @id @default(cuid())
+  bookingId             String
+  originalAddOnId       String
+  alternativeAddOnId    String
+  originalPriceSnapshot Decimal      @db.Decimal(10, 2) // frozen original price
+  updatedPrice          Decimal      @db.Decimal(10, 2) // recalculated after substitution
+  substitutionReason    String?      // e.g. "China-origin AC filter out of stock"
+  proposedAt            DateTime     @default(now())
+  proposedByProvider    String       // providerId
+
+  // null = pending; true = approved; false = rejected
+  customerApproved      Boolean?
+  approvedAt            DateTime?
+  rejectedAt            DateTime?
+
+  booking               Booking      @relation(fields: [bookingId],         references: [id])
+  originalAddOn         AddOnService @relation("OriginalAddOn",    fields: [originalAddOnId],    references: [id])
+  alternativeAddOn      AddOnService @relation("AlternativeAddOn", fields: [alternativeAddOnId], references: [id])
+
+  @@map("add_on_substitutions")
+}
+
+// =============================================================================
+// RATINGS & FEEDBACK  (BRD §4.1.13)
+// =============================================================================
+
+model Rating {
+  id          String    @id @default(cuid())
+  bookingId   String    @unique
+  customerId  String
+  providerId  String
+  stars       Int       // 1–5 (BR-RATE-01)
+  feedback    String?   // optional written feedback (BR-RATE-02)
+  isMandatory Boolean   @default(true)  // BR-RATE-04: triggered on QR scan / completion
+  submittedAt DateTime  @default(now())
+
+  booking     Booking   @relation(fields: [bookingId],  references: [id])
+  customer    Customer  @relation(fields: [customerId], references: [id])
+
+  @@index([providerId])
+  @@map("ratings")
+}
+
+// =============================================================================
+// NOTIFICATIONS  (BRD §7)
+// =============================================================================
+
+model Notification {
+  id            String              @id @default(cuid())
+  event         NotificationEvent
+  channel       NotificationChannel
+  bookingId     String?
+  customerId    String?
+  providerId    String?
+  payload       Json                // full message body + metadata
+  isDelivered   Boolean             @default(false)
+  deliveredAt   DateTime?
+  failureReason String?
+  retryCount    Int                 @default(0)
+  createdAt     DateTime            @default(now())
+
+  booking       Booking?            @relation(fields: [bookingId],  references: [id])
+  customer      Customer?           @relation(fields: [customerId], references: [id])
+  provider      ServiceProvider?    @relation(fields: [providerId], references: [id])
+
+  @@index([bookingId])
+  @@index([customerId])
+  @@index([providerId])
+  @@map("notifications")
+}
+
+// =============================================================================
+// ADVERTISEMENT BANNERS  (BRD §4.3.5)
+// =============================================================================
+
+model Banner {
+  id             String             @id @default(cuid())
+  position       BannerPosition
+  imageUrl       String
+  redirectType   BannerRedirectType
+  redirectValue  String             // providerId, offer slug, or absolute URL
+  campaignName   String?
+  isActive       Boolean            @default(true)
+  scheduledFrom  DateTime?
+  scheduledTo    DateTime?
+  impressions    Int                @default(0)  // tracked per BRD §4.3.5
+  clicks         Int                @default(0)
+  // CTR = clicks / impressions — computed at query time, not stored to avoid staleness
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  @@map("banners")
+}
+
+// =============================================================================
+// AUDIT LOGS  (BRD §4.2.5, §6.2)
+// =============================================================================
+
+/// Immutable append-only event log for every state change on a booking
+model BookingAuditLog {
+  id        String     @id @default(cuid())
+  bookingId String
+  action    String     // e.g. "STATUS_CHANGED", "OIL_SUBSTITUTION_PROPOSED", "ADDON_SUSPENDED"
+  actor     String     // "CUSTOMER" | "PROVIDER" | "SYSTEM" | "ADMIN"
+  actorId   String?    // customerId / providerId / adminId depending on actor type
+  adminId   String?    // [7] explicit FK when actor = ADMIN for clean join
+  before    Json?      // full state snapshot before change
+  after     Json?      // full state snapshot after change
+  timestamp DateTime   @default(now())
+
+  booking   Booking    @relation(fields: [bookingId], references: [id])
+  admin     AdminUser? @relation(fields: [adminId],   references: [id]) // [7]
+
+  @@index([bookingId])
+  @@index([timestamp])
+  @@map("booking_audit_logs")
+}
+
+// =============================================================================
+// ADMIN USERS  (BRD §4.3)
+// =============================================================================
+
+model AdminUser {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         AdminRole @default(OPS_ADMIN) // [8] SUPER_ADMIN / OPS_ADMIN / SUPPORT_ADMIN
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?                      // [8]
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  // Audit back-references — AdminUser is the actor for all price change logs
+  oilPriceChanges              OilPriceHistory[]
+  addOnPriceChanges            AddOnPriceHistory[]
+  providerAddOnPriceChanges    ProviderAddOnPriceHistory[]
+  bookingAuditLogs             BookingAuditLog[]
+
+  @@map("admin_users")
+}

@@ -1,11 +1,11 @@
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBookingFlow } from "../../context/BookingFlowContext";
-import { ADDONS } from "../../data/mockData";
+import { api } from "../../lib/api";
 import { useColors } from "../../hooks/useColors";
 import { useCurrency } from "../../hooks/useCurrency";
 
@@ -17,6 +17,11 @@ export default function ProviderDetailScreen() {
   const { provider, oil, addons } = flow;
 
   const [expanded, setExpanded] = useState(false);
+  const [apiAddons, setApiAddons] = useState<Array<{ id: string; name: string; price: number }>>([]);
+
+  useEffect(() => {
+    api.getAddons().then((a) => setApiAddons(a.map((x: any) => ({ id: x.id, name: x.name, price: x.price })))).catch(() => {});
+  }, []);
 
   if (!provider || !oil) {
     router.replace("/booking/providers");
@@ -145,7 +150,7 @@ export default function ProviderDetailScreen() {
             Optional — select any additional services
           </Text>
           <View style={styles.addons}>
-            {ADDONS.map((addon) => {
+            {apiAddons.map((addon) => {
               const selected = isAddonSelected(addon.id);
               return (
                 <TouchableOpacity
