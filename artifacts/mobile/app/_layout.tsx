@@ -1,4 +1,3 @@
-import { Feather } from "@expo/vector-icons";
 import {
   Inter_400Regular,
   Inter_500Medium,
@@ -64,7 +63,6 @@ function RootLayoutNav() {
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    ...Feather.font,
     Inter_400Regular,
     Inter_500Medium,
     Inter_600SemiBold,
